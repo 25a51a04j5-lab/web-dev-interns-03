@@ -16,6 +16,7 @@ vi.mock('../api/client', () => ({ api }));
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllGlobals();
 });
 
 function offerNotFound() {
@@ -135,5 +136,57 @@ describe('HROffers', () => {
     const picker = await screen.findByLabelText('Application');
     expect(picker.querySelectorAll('option')).toHaveLength(2);
     expect(picker.textContent).not.toContain('Application #1');
+  });
+
+  it('does not show success when the server omits the saved draft', async () => {
+    api.get.mockImplementation((endpoint) => {
+      if (endpoint === '/applications') {
+        return Promise.resolve({
+          applications: [{ id: 8, jobId: 3, stage: 'SELECTED' }],
+        });
+      }
+      return Promise.reject(offerNotFound());
+    });
+    api.put.mockResolvedValue({});
+
+    render(<HROffers />);
+    fireEvent.change(await screen.findByLabelText('Position title'), {
+      target: { value: 'Software Engineer' },
+    });
+    fireEvent.change(screen.getByLabelText('Compensation details'), {
+      target: { value: 'As agreed' },
+    });
+    fireEvent.change(screen.getByLabelText('Expected start date'), {
+      target: { value: '2027-01-15' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft & generate preview' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The server did not confirm that the offer draft was saved.',
+    );
+    expect(screen.queryByText('Offer draft saved. Review the generated preview before issuing it.')).toBeNull();
+  });
+
+  it('does not issue a draft when confirmation is cancelled', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    api.get.mockImplementation((endpoint) => {
+      if (endpoint === '/applications') {
+        return Promise.resolve({
+          applications: [{ id: 9, jobId: 4, stage: 'OFFERED' }],
+        });
+      }
+      return Promise.resolve({
+        offer: { id: 6, status: 'DRAFT', templateName: 'standard' },
+        preview: 'Offer preview',
+      });
+    });
+
+    render(<HROffers />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Issue offer' }));
+
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(api.post).not.toHaveBeenCalled();
+    expect(screen.getByText('DRAFT')).toBeTruthy();
   });
 });

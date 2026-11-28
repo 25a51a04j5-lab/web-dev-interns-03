@@ -142,7 +142,10 @@ function HROffers() {
           expiresAt: terms.expiresAt || null,
         },
       });
-      setOffer(result.offer || null);
+      if (!result.offer || result.offer.status !== 'DRAFT') {
+        throw new Error('The server did not confirm that the offer draft was saved.');
+      }
+      setOffer(result.offer);
       setPreview(result.preview || result.offer?.preview || '');
       setMessage('Offer draft saved. Review the generated preview before issuing it.');
     } catch (err) {
@@ -163,7 +166,10 @@ function HROffers() {
       setError('');
       setMessage('');
       const result = await api.post(`/applications/${selectedId}/offer/issue`, {});
-      setOffer(result.offer || null);
+      if (!result.offer || result.offer.status !== 'ISSUED') {
+        throw new Error('The server did not confirm that the offer was issued.');
+      }
+      setOffer(result.offer);
       setPreview(result.preview || result.offer?.preview || preview);
       setMessage('Offer issued successfully.');
     } catch (err) {

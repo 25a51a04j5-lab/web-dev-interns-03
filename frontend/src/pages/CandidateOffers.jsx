@@ -29,10 +29,16 @@ function CandidateOffers() {
       setMessage('');
       setOffer(null);
       setPreview('');
+      setResponseNote('');
       setHasSearched(false);
       const result = await api.get(`/applications/${normalizedId}/offer`);
-      setOffer(result.offer || null);
-      setPreview(result.preview || result.offer?.preview || '');
+      const loadedOffer = result.offer || null;
+      if (loadedOffer && !['ISSUED', 'ACCEPTED', 'DECLINED'].includes(loadedOffer.status)) {
+        setHasSearched(true);
+        return;
+      }
+      setOffer(loadedOffer);
+      setPreview(result.preview || loadedOffer?.preview || '');
       setHasSearched(true);
     } catch (err) {
       setError(err.message || 'Unable to load this offer.');
@@ -58,7 +64,10 @@ function CandidateOffers() {
         decision,
         responseNote: responseNote.trim() || undefined,
       });
-      setOffer(result.offer || { ...offer, status: decision });
+      if (!result.offer || result.offer.status !== decision) {
+        throw new Error('The server did not confirm your offer response.');
+      }
+      setOffer(result.offer);
       setMessage(decision === 'ACCEPTED'
         ? 'You accepted the offer.'
         : 'You declined the offer.');
@@ -101,9 +110,9 @@ function CandidateOffers() {
           <label>
             Application ID
             <input
-              type="number"
-              min="1"
-              step="1"
+              type="text"
+              inputMode="numeric"
+              maxLength={15}
               value={applicationId}
               onChange={(event) => setApplicationId(event.target.value)}
               placeholder="Enter the application ID shared by HR"

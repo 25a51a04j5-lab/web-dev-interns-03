@@ -114,4 +114,78 @@ describe('CandidateOffers', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Offer not found');
     expect(screen.queryByRole('button', { name: 'Accept offer' })).toBeNull();
   });
+
+  it('rejects invalid application IDs without making an API request', async () => {
+    render(<CandidateOffers />);
+
+    fireEvent.change(screen.getByLabelText('Application ID'), {
+      target: { value: '1.5' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'View offer' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter a valid application ID.');
+    expect(api.get).not.toHaveBeenCalled();
+  });
+
+  it('does not expose a draft offer to the candidate', async () => {
+    api.get.mockResolvedValue({
+      offer: { id: 17, applicationId: 42, status: 'DRAFT' },
+      preview: 'Confidential draft terms',
+    });
+    render(<CandidateOffers />);
+
+    fireEvent.change(screen.getByLabelText('Application ID'), {
+      target: { value: '42' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'View offer' }));
+
+    expect(await screen.findByText('No issued offer was found for this application.')).toBeTruthy();
+    expect(screen.queryByText('Confidential draft terms')).toBeNull();
+    expect(screen.queryByText('DRAFT')).toBeNull();
+  });
+
+  it('confirms decline and records the final declined state', async () => {
+    const confirm = vi.fn(() => true);
+    vi.stubGlobal('confirm', confirm);
+    api.get.mockResolvedValue(issuedOffer());
+    api.post.mockResolvedValue({
+      offer: { ...issuedOffer().offer, status: 'DECLINED', respondedAt: '2026-11-27T11:00:00Z' },
+    });
+    render(<CandidateOffers />);
+
+    fireEvent.change(screen.getByLabelText('Application ID'), {
+      target: { value: '42' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'View offer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Decline offer' }));
+
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith('/offers/17/respond', {
+        decision: 'DECLINED',
+        responseNote: undefined,
+      });
+    });
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(await screen.findByText('You declined the offer.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Accept offer' })).toBeNull();
+  });
+
+  it('does not claim a response succeeded without a confirmed terminal status', async () => {
+    vi.stubGlobal('confirm', vi.fn(() => true));
+    api.get.mockResolvedValue(issuedOffer());
+    api.post.mockResolvedValue({ offer: { ...issuedOffer().offer, status: 'ISSUED' } });
+    render(<CandidateOffers />);
+
+    fireEvent.change(screen.getByLabelText('Application ID'), {
+      target: { value: '42' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'View offer' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept offer' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The server did not confirm your offer response.',
+    );
+    expect(screen.queryByText('You accepted the offer.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Accept offer' })).toBeTruthy();
+  });
 });
