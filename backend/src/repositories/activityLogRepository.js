@@ -13,12 +13,16 @@ async function create({ actorId, action, entity, details = {} }) {
   const result = await database.query(
     `INSERT INTO activity_logs
       (actor_id, action, entity_type, entity_id, metadata)
-     VALUES ($1, $2, $3, $4, $5::jsonb)
-     RETURNING *`,
+     VALUES (?, ?, ?, ?, ?)`,
     [actorId, action, entityType, entityId, JSON.stringify(details)]
   );
 
-  return result.rows[0];
+  const saved = await database.query(
+    'SELECT * FROM activity_logs WHERE id = ?',
+    [result.insertId]
+  );
+
+  return saved.rows[0];
 }
 
 async function list(filters = {}) {
@@ -26,31 +30,32 @@ async function list(filters = {}) {
   const values = [];
 
   if (filters.actorId) {
+    conditions.push('actor_id = ?');
     values.push(filters.actorId);
-    conditions.push(`actor_id = $${values.length}`);
   }
 
   if (filters.action) {
+    conditions.push('action = ?');
     values.push(filters.action);
-    conditions.push(`action = $${values.length}`);
   }
 
   if (filters.entity) {
+    conditions.push('entity_type = ?');
     values.push(filters.entity);
-    conditions.push(`entity_type = $${values.length}`);
   }
 
   const where = conditions.length
     ? `WHERE ${conditions.join(' AND ')}`
     : '';
 
-  values.push(Math.min(Math.max(Number(filters.limit) || 100, 1), 500));
+  const limit = Math.min(Math.max(Number(filters.limit) || 100, 1), 500);
+  values.push(limit);
 
   const result = await database.query(
     `SELECT * FROM activity_logs
      ${where}
      ORDER BY created_at DESC
-     LIMIT $${values.length}`,
+     LIMIT ?`,
     values
   );
 
