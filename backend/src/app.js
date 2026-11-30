@@ -11,6 +11,7 @@ const applicationRoutes = require('./routes/applicationRoutes');
 const resumeRoutes = require('./routes/resumeRoutes');
 const candidateRoutes = require('./routes/candidateRoutes');
 const searchRoutes = require('./routes/searchRoutes');
+const activityLogRoutes = require('./routes/activityLogRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
@@ -23,6 +24,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/candidates', candidateRoutes);
 app.use('/api/jobs', jobRoutes);
 app.use('/api', searchRoutes);
+app.use('/api/activity-logs', activityLogRoutes);
 app.use('/api', applicationRoutes);
 app.use('/api', resumeRoutes);
 app.use('/api', protectedRoutes);
@@ -31,3 +33,4 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 module.exports = app;
+
