@@ -1,0 +1,138 @@
+
+-- Create missing Week 1 tables without touching companies, users, or jobs.
+
+CREATE TABLE IF NOT EXISTS candidate_profiles (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL UNIQUE,
+  phone VARCHAR(40),
+  location VARCHAR(160),
+  headline VARCHAR(180),
+  bio TEXT,
+  summary TEXT,
+  skills JSON,
+  education JSON,
+  experience_years DECIMAL(4,1),
+  portfolio_url VARCHAR(2048),
+  linkedin_url VARCHAR(2048),
+  github_url VARCHAR(2048),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT candidate_profiles_user_fk FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS applications (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  job_id INT NOT NULL,
+  candidate_id INT NOT NULL,
+  cover_letter TEXT,
+  stage ENUM('APPLIED','SCREENING','INTERVIEW','SELECTED','OFFERED','REJECTED','WITHDRAWN') NOT NULL DEFAULT 'APPLIED',
+  applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY applications_job_candidate_unique (job_id,candidate_id),
+  CONSTRAINT applications_job_fk FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE RESTRICT,
+  CONSTRAINT applications_candidate_fk FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS application_stage_history (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  application_id BIGINT UNSIGNED NOT NULL,
+  changed_by INT NOT NULL,
+  previous_stage ENUM('APPLIED','SCREENING','INTERVIEW','SELECTED','OFFERED','REJECTED','WITHDRAWN'),
+  new_stage ENUM('APPLIED','SCREENING','INTERVIEW','SELECTED','OFFERED','REJECTED','WITHDRAWN') NOT NULL,
+  note TEXT,
+  changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT history_application_fk FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE,
+  CONSTRAINT history_actor_fk FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS resumes (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  candidate_id INT NOT NULL,
+  original_filename VARCHAR(255) NOT NULL,
+  storage_key VARCHAR(512) NOT NULL UNIQUE,
+  mime_type VARCHAR(120) NOT NULL,
+  size_bytes BIGINT UNSIGNED NOT NULL,
+  uploaded_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT resumes_candidate_fk FOREIGN KEY (candidate_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS interviews (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  application_id BIGINT UNSIGNED NOT NULL,
+  scheduled_by INT NOT NULL,
+  scheduled_at TIMESTAMP NOT NULL,
+  duration_minutes INT NOT NULL DEFAULT 60,
+  meeting_url TEXT,
+  status ENUM('SCHEDULED','RESCHEDULED','CANCELLED','COMPLETED') NOT NULL DEFAULT 'SCHEDULED',
+  notes TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT interviews_application_fk FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE,
+  CONSTRAINT interviews_scheduler_fk FOREIGN KEY (scheduled_by) REFERENCES users(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS interview_feedback (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  interview_id BIGINT UNSIGNED NOT NULL,
+  submitted_by INT NOT NULL,
+  rating SMALLINT,
+  comments TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT feedback_interview_fk FOREIGN KEY (interview_id) REFERENCES interviews(id) ON DELETE CASCADE,
+  CONSTRAINT feedback_author_fk FOREIGN KEY (submitted_by) REFERENCES users(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS offers (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  application_id BIGINT UNSIGNED NOT NULL UNIQUE,
+  issued_by INT,
+  template_name VARCHAR(160),
+  document_key VARCHAR(512),
+  status ENUM('DRAFT','ISSUED','ACCEPTED','DECLINED') NOT NULL DEFAULT 'DRAFT',
+  issued_at TIMESTAMP NULL,
+  responded_at TIMESTAMP NULL,
+  response_note TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT offers_application_fk FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE RESTRICT,
+  CONSTRAINT offers_issuer_fk FOREIGN KEY (issued_by) REFERENCES users(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS onboarding_tasks (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  application_id BIGINT UNSIGNED NOT NULL,
+  title VARCHAR(180) NOT NULL,
+  description TEXT,
+  due_at TIMESTAMP NULL,
+  completed_at TIMESTAMP NULL,
+  completed_by INT,
+  created_by INT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT onboarding_application_fk FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE,
+  CONSTRAINT onboarding_completer_fk FOREIGN KEY (completed_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT onboarding_creator_fk FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS activity_logs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  actor_id INT,
+  action VARCHAR(120) NOT NULL,
+  entity_type VARCHAR(80) NOT NULL,
+  entity_id BIGINT UNSIGNED,
+  metadata JSON NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT activity_actor_fk FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS notification_events (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  recipient_id INT NOT NULL,
+  event_type VARCHAR(100) NOT NULL,
+  payload JSON NOT NULL,
+  delivery_status VARCHAR(40) NOT NULL DEFAULT 'PENDING',
+  attempted_at TIMESTAMP NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT notification_recipient_fk FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
