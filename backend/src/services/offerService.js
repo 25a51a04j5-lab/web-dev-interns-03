@@ -2,6 +2,7 @@ const AppError = require('../utils/AppError');
 const offerRepository = require('../repositories/offerRepository');
 const applicationService = require('./applicationService');
 const activityLogService = require('./activityLogService');
+const notificationService = require('./notificationService');
 
 async function createOffer(applicationId, data, actor) {
   const application = await applicationService.getVisible(applicationId, actor);
@@ -58,6 +59,7 @@ async function issueOffer(id, actor) {
 
   await activityLogService.logActivity(actor, 'OFFER_ISSUED',
     { type: 'OFFER', id }, { applicationId: offer.application_id });
+  await notificationService.notify('OFFER_ISSUED', { recipientId: application.candidate_id || application.candidateId, jobTitle: offer.template_snapshot?.jobTitle }).catch(() => null);
 
   return updated;
 }
@@ -101,6 +103,7 @@ async function respondToOffer(id, status, actor) {
     status === 'ACCEPTED' ? 'OFFER_ACCEPTED' : 'OFFER_DECLINED',
     { type: 'OFFER', id },
     { applicationId: offer.application_id });
+  await notificationService.notify(status === 'ACCEPTED' ? 'OFFER_ACCEPTED' : 'OFFER_DECLINED', { recipientId: offer.issued_by, jobTitle: offer.template_snapshot?.jobTitle }).catch(() => null);
 
   return updated;
 }
@@ -112,6 +115,7 @@ module.exports = {
   getOffersByApplication,
   respondToOffer,
 };
+
 
 
 

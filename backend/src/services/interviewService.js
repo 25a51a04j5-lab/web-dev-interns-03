@@ -2,6 +2,7 @@ const AppError = require('../utils/AppError');
 const interviewRepository = require('../repositories/interviewRepository');
 const applicationService = require('./applicationService');
 const activityLogService = require('./activityLogService');
+const notificationService = require('./notificationService');
 
 async function scheduleInterview(data, actor) {
   if (!data.applicationId || !data.scheduledAt || !actor?.id) {
@@ -43,6 +44,7 @@ async function scheduleInterview(data, actor) {
   await activityLogService.logActivity(actor, 'INTERVIEW_SCHEDULED',
     { type: 'INTERVIEW', id: interview.id },
     { applicationId: data.applicationId });
+  await notificationService.notify('INTERVIEW_SCHEDULED', { recipientId: application.candidate_id || application.candidateId, scheduledAt: data.scheduledAt, interviewId: interview.id }).catch(() => null);
 
   return interview;
 }
@@ -90,6 +92,8 @@ async function rescheduleInterview(id, scheduledAt, meetingUrl, actor) {
   });
   await activityLogService.logActivity(actor, 'INTERVIEW_RESCHEDULED',
     { type: 'INTERVIEW', id }, { scheduledAt });
+  const application = await applicationService.getVisible(existing.application_id, actor);
+  await notificationService.notify('INTERVIEW_RESCHEDULED', { recipientId: application.candidate_id || application.candidateId, scheduledAt, interviewId: id }).catch(() => null);
   return updated;
 }
 
@@ -103,6 +107,8 @@ async function cancelInterview(id, actor, reason = null) {
   await activityLogService.logActivity(actor, 'INTERVIEW_CANCELLED',
     { type: 'INTERVIEW', id },
     { applicationId: existing.application_id });
+  const application = await applicationService.getVisible(existing.application_id, actor);
+  await notificationService.notify('INTERVIEW_CANCELLED', { recipientId: application.candidate_id || application.candidateId, reason, interviewId: id }).catch(() => null);
 
   return interview;
 }
@@ -120,6 +126,8 @@ module.exports = {
   getInterview,
   getInterviewsByApplication,
 };
+
+
 
 
 
