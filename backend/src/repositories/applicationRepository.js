@@ -67,6 +67,23 @@ async function findById(id) {
   return applications.has(Number(id)) ? { ...applications.get(Number(id)) } : null;
 }
 
+async function findOfferDetails(id) {
+  const { rows } = await database.query(
+    `SELECT a.id AS application_id,
+            a.candidate_id,
+            j.id AS job_id,
+            j.title AS job_title,
+            c.name AS company_name,
+            u.name AS candidate_name
+     FROM applications a
+     JOIN jobs j ON j.id = a.job_id
+     JOIN companies c ON c.id = j.company_id
+     JOIN users u ON u.id = a.candidate_id
+     WHERE a.id = ?`,
+    [id]
+  );
+  return rows[0] || null;
+}
 async function findByJobAndCandidate(jobId, candidateId) {
   if (database.isDatabaseConfigured()) {
     const { rows } = await database.query(
@@ -177,9 +194,12 @@ module.exports = {
   addHistory,
   create,
   findById,
+  findOfferDetails,
   findByJobAndCandidate,
   getHistory,
   list,
   updateStage,
   _reset,
 };
+
+
