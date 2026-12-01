@@ -73,4 +73,11 @@ async function getHistory(id, user) {
   return applicationRepository.getHistory(id);
 }
 
-module.exports = { changeStage, getHistory, getVisible, submit };
+async function getOfferDetails(id, user) {
+  await getVisible(id, user);
+  const details = await applicationRepository.findOfferDetails(id);
+  if (!details) throw AppError.notFound('Application not found');
+  return details;
+}
+module.exports = { changeStage, getHistory, getVisible, getOfferDetails, submit };
+
