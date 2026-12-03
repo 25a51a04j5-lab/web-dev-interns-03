@@ -1,38 +1,38 @@
 # Smart Recruitment & Applicant Tracking System (ATS)
 
 Northstar ATS is a team-built recruitment platform prototype for administrators, HR staff,
-and candidates. It centralizes jobs, applications, pipeline stages, resumes, interviews,
-offers, onboarding, and hiring analytics behind server-side access control.
+and candidates. It brings core recruitment workflows together, including job listings,
+applications, pipeline transitions, resumes, interviews, and offers.
 
-## Current Week 1 deliverables
+## Project status
 
-The repository currently includes:
+The repository contains a working backend foundation and a growing React frontend. The backend
+uses MySQL-backed repositories, JWT authentication, and role-based authorization. Frontend
+screens cover public jobs, candidate workflows, HR job and application management, search, and
+offer workflows.
 
-- Requirements and role-specific user journeys
-- Layered backend architecture and API route contract
-- MySQL initial schema and synthetic seed data
-- JWT authentication with bcrypt password hashing
-- Admin, HR, and Candidate role enforcement
-- MySQL-backed repositories with a test-only in-memory fallback
-- Job creation, publishing, closing, archiving, and public visibility
-- Candidate applications and controlled pipeline transitions
-- Private PDF resume upload and protected downloads
-- React/Vite dashboard shell for the three roles
-- Automated backend tests for authentication, jobs, applications, and resumes
+Implemented backend capabilities include:
 
-Detailed design documents:
+- Candidate registration and login, plus protected routes for Admin, HR, and Candidate roles
+- Job creation and status changes, public job visibility, and job search
+- Candidate applications, controlled application-stage transitions, and stage history
+- Private PDF resume uploads and protected resume access
+- Interview scheduling, feedback, and authorization checks
+- Offer workflows for HR and candidate responses
+- Activity logging and notification-event integration
 
-- [Requirements and user journeys](docs/requirements.md)
-- [Architecture and API contract](docs/architecture.md)
-- [Permission matrix](docs/permission-matrix.md)
-- [Authentication module](docs/auth-README.md)
+The database schema and synthetic seed data also include onboarding tasks and notification
+events. A complete onboarding workflow, analytics dashboard, deployment setup, and browser-based
+end-to-end suite are not currently documented as complete. Frontend integration is partial;
+refer to the implemented screens and tests rather than treating every backend workflow as a
+finished end-to-end user experience.
 
-## Technology stack
+## Technology
 
-- Backend: Node.js, Express, MySQL, JSON Web Tokens, bcryptjs
+- Backend: Node.js, Express, MySQL, JSON Web Tokens, and bcryptjs
 - Frontend: React and Vite
-- Testing: Jest and Supertest
-- File storage: private local storage for development; database stores resume metadata
+- Tests: Jest and Supertest for the backend; Vitest and Testing Library for the frontend
+- Resume storage: private local storage for development
 
 ## Repository structure
 
@@ -41,29 +41,33 @@ backend/
   src/
     config/          Environment, database, and storage configuration
     controllers/     HTTP request handlers
-    middleware/      Authentication, authorization, and errors
-    repositories/   Persistence adapters
+    middleware/      Authentication, authorization, and error handling
+    repositories/    Persistence adapters
     routes/          Express route definitions
     services/        Business rules and workflows
     validators/      Request validation
-  tests/             Backend unit/integration-style API tests
+  tests/             Backend tests
 database/
-  migrations/       MySQL schema
-  seed/             Synthetic development data
+  migrations/        MySQL schema
+  seed/              Synthetic development data
+docs/                Requirements, architecture, API contracts, and QA notes
 frontend/
-  src/              React dashboard shell
-docs/                Requirements, architecture, and security design
+  src/
+    api/             Frontend API client
+    pages/           Candidate, HR, and public screens
 uploads/             Ignored private local file storage
 ```
 
-## Backend setup
+## Getting started
 
 Requirements:
 
 - Node.js 18 or newer
-- MySQL 8 or newer for persistent development
+- MySQL 8 or newer
 
-Install dependencies and configure the environment:
+### Configure the backend
+
+From the repository root, install the backend dependencies and create a local environment file:
 
 ```bash
 cd backend
@@ -71,22 +75,10 @@ npm install
 cp .env.example .env
 ```
 
-Set the MySQL connection settings and a long random `JWT_SECRET` in `backend/.env`:
+Edit `backend/.env` with your local MySQL connection details and a long, random `JWT_SECRET`.
+Do not commit `.env` or use development credentials in production.
 
-```env
-PORT=5000
-NODE_ENV=development
-DATABASE_HOST=localhost
-DATABASE_PORT=3306
-DATABASE_NAME=ats
-DATABASE_USER=root
-DATABASE_PASSWORD=your-password
-JWT_SECRET=replace-with-a-long-random-value
-JWT_EXPIRES_IN=1h
-BCRYPT_ROUNDS=10
-```
-
-Create the database, then apply the schema and synthetic data from the repository root:
+Create the database and load the schema and synthetic development data:
 
 ```bash
 mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS ats"
@@ -101,16 +93,9 @@ cd backend
 npm start
 ```
 
-Health check:
+The health endpoint is available at `http://localhost:5000/api/health`.
 
-```bash
-curl http://localhost:5000/api/health
-```
-
-For local tests, leave the MySQL settings empty. The development/test in-memory adapter will be
-used; it must not be used for production.
-
-## Frontend setup
+### Run the frontend
 
 In another terminal:
 
@@ -120,80 +105,53 @@ npm install
 npm run dev
 ```
 
-The Vite development server prints the local URL. To create a production build:
+Vite prints the local development URL. The frontend API client uses `/api` by default; set
+`VITE_API_BASE_URL` when the API is hosted at a different base URL.
 
-```bash
-npm run build
-```
+## Tests and build
 
-The current frontend is a dashboard shell with role preview data. API wiring and complete
-feature pages are subsequent implementation work.
-
-## Test and verification commands
-
-Run all backend tests:
+Run backend tests:
 
 ```bash
 cd backend
 npm test
 ```
 
-The current suite covers:
-
-- Candidate registration and login
-- Password and token failures
-- Role and account-state enforcement
-- Admin user management
-- Job visibility and status transitions
-- Duplicate and unauthorized applications
-- Application stage transitions and history
-- Resume validation, ownership, and protected downloads
-
-Build the frontend:
+Run frontend tests and create a production build:
 
 ```bash
 cd frontend
+npm test
 npm run build
 ```
 
-## Initial demo accounts
+The test suites cover backend authentication, authorization, jobs, applications, resumes,
+interviews, offers, activity logs, and notification services, along with frontend HR and
+candidate offer screens. These tests do not replace browser-based end-to-end testing.
 
-The seed script creates synthetic accounts. The password for all seeded accounts is:
+## Project documentation
 
-```text
-DemoPass123!
-```
-
-| Role | Email |
-|---|---|
-| Admin | `admin@northstar.example.test` |
-| HR | `hr@northstar.example.test` |
-| Candidate | `casey@candidate.example.test` |
-| Candidate | `jordan@candidate.example.test` |
-
-These credentials are for local demonstrations only.
+- [Requirements and user journeys](docs/requirements.md)
+- [Architecture](docs/architecture.md)
+- [API contract](docs/api-contract.md)
+- [Permission matrix](docs/permission-matrix.md)
+- [Application status transition rules](docs/status-transition-rules.md)
+- [Validation specification](docs/validation-spec.md)
+- [Backend authentication notes](docs/auth-README.md)
 
 ## Security and data handling
 
 - Never commit `.env` files, credentials, real resumes, or personal data.
-- Public registration always creates a Candidate account.
-- Protected routes authenticate before checking permissions.
-- "Own records only" access is checked in the service/data layer.
-- Resume files are stored outside public static assets with generated storage names.
-- Synthetic data uses `.example.test` domains.
-- Email delivery, notifications, and external integrations are not claimed to be production
-  connected.
+- Public registration creates Candidate accounts; privileged roles are enforced on protected
+  routes.
+- Resume files are stored outside public static assets using generated storage names.
+- Seed data uses synthetic records and `.example.test` email addresses.
+- Email delivery and external integrations are not claimed to be production-ready.
 
-## Current limitations and next work
+## Known gaps
 
-The Week 1 foundation is in place. Remaining product work includes:
-
-- Complete frontend authentication and API integration
-- Candidate profile pages and richer job/application screens
-- Interview scheduling and feedback
-- Offer generation and candidate responses
-- Onboarding workflow
-- Notification delivery and retry handling
-- Hiring analytics queries and dashboard
-- Browser-based end-to-end testing
-- Deployment configuration and production storage
+- Frontend coverage is incomplete; not every backend workflow has a complete connected UI.
+- Analytics definitions, backend queries, and dashboard are not present as a completed feature.
+- Onboarding task tables and seed data exist, but the complete workflow is not implemented.
+- Browser-based end-to-end verification and deployment configuration remain to be completed.
+- Local file storage is for development and is not a production storage solution.
