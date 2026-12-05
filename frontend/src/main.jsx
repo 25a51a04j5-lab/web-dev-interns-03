@@ -10,6 +10,7 @@ import CandidatePortal from './pages/CandidatePortal';
 import CandidateDashboard from './pages/CandidateDashboard';
 import HROffers from './pages/HROffers';
 import CandidateOffers from './pages/CandidateOffers';
+import AnalyticsDashboard from './pages/AnalyticsDashboard';
 
 const roleContent = {
   ADMIN: {
@@ -121,6 +122,8 @@ function App() {
               label !== 'Offers & Onboarding' || role === 'ADMIN' || role === 'HR'
             ) && (
               label !== 'My Offer' || role === 'CANDIDATE'
+            ) && (
+              label !== 'Analytics' || role === 'ADMIN' || role === 'HR'
             ))
             .map(([label, icon]) => (
             <button
@@ -365,6 +368,8 @@ function App() {
                   <HROffers />
                 ) : activePage === 'My Offer' ? (
                   <CandidateOffers />
+                ) : activePage === 'Analytics' ? (
+                  <AnalyticsDashboard />
                     ) : activePage === 'Public Jobs' ? (
                 <PublicJobs />
               ) : activePage === 'Candidate Portal' ? (
