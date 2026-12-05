@@ -16,11 +16,25 @@ function validateFile(file) {
       { field: 'resume', message: 'Upload a PDF resume' },
     ]);
   }
+
   if (!storage.allowedResumeTypes.has(file.mimetype)) {
     throw AppError.badRequest('Unsupported resume type', [
       { field: 'resume', message: 'Only PDF resumes are accepted' },
     ]);
   }
+
+  if (!file.originalname || path.extname(file.originalname).toLowerCase() !== '.pdf') {
+    throw AppError.badRequest('Invalid resume extension', [
+      { field: 'resume', message: 'Resume filename must end in .pdf' },
+    ]);
+  }
+
+  if (!file.buffer || file.buffer.length < 5 || file.buffer.subarray(0, 5).toString() !== '%PDF-') {
+    throw AppError.badRequest('Invalid PDF file', [
+      { field: 'resume', message: 'Uploaded file must contain a valid PDF signature' },
+    ]);
+  }
+
   if (file.size <= 0 || file.size > storage.maxResumeBytes) {
     throw AppError.badRequest('Invalid resume size', [
       { field: 'resume', message: 'Resume must be between 1 byte and 5 MB' },
@@ -54,11 +68,24 @@ async function getOwn(candidateId) {
   return resume;
 }
 
-async function getForApplication(applicationId) {
-  const application = await applicationRepository.findById(applicationId);
+async function getForApplication(applicationId, user) {
+  let application;
+
+  if (user.role === 'HR') {
+    if (!user.companyId) throw AppError.forbidden();
+    application = await applicationRepository.findByIdForCompany(
+      applicationId,
+      user.companyId,
+    );
+  } else {
+    application = await applicationRepository.findById(applicationId);
+  }
+
   if (!application) throw AppError.notFound('Application not found');
+
   const resume = await resumeRepository.findByApplication(applicationId);
   if (!resume) throw AppError.notFound('Resume not found');
+
   return resume;
 }
 

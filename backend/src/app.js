@@ -1,10 +1,6 @@
-// Minimal Express app so the auth module runs and is testable on its own.
-// Narendra owns the real app/server skeleton: when merging, just mount the two routers
-// (see docs/auth-README.md) and keep the error handlers LAST.
-
 const express = require('express');
 const cors = require('./middleware/cors');
-
+const helmet = require('helmet');
 const authRoutes = require('./routes/authRoutes');
 const protectedRoutes = require('./routes/protectedRoutes');
 const jobRoutes = require('./routes/jobRoutes');
@@ -22,7 +18,7 @@ const notificationRoutes = require('./routes/notificationRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
-
+app.use(helmet());
 app.use(cors);
 app.use(express.json({ limit: '100kb' }));
 

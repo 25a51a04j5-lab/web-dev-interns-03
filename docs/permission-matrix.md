@@ -1,9 +1,34 @@
-# Permission Matrix: Smart Recruitment & ATS
+# Qveto ATS Permission Matrix
 
-Roles: **Admin**, **HR**, **Candidate**. The same matrix is enforced on the server in
-`backend/src/config/permissions.js`. Hiding a button in the UI is never treated as security.
+| Feature | ADMIN | HR | CANDIDATE |
+|---|---|---|---|
+| Create staff users | Allow | Deny | Deny |
+| List users | Allow | Deny | Deny |
+| Configure companies | Allow | Deny | Deny |
+| Manage jobs | Allow | Allow | Deny |
+| View unpublished jobs | Allow | Allow | Deny |
+| Submit applications | Deny | Deny | Allow |
+| View all applications | Allow | Allow | Deny |
+| View own applications | Deny | Deny | Allow |
+| Change application stage | Allow | Allow | Deny |
+| Upload own resume | Deny | Deny | Allow |
+| Download own resume | Deny | Deny | Allow |
+| Download application resume | Allow | Company-scoped | Deny |
+| Manage interviews | Allow | Allow | Deny |
+| View own interviews | Deny | Deny | Allow |
+| Provide interview feedback | Allow | Allow | Deny |
+| Issue offers | Allow | Allow | Deny |
+| View own offers | Deny | Deny | Allow |
+| Respond to own offers | Deny | Deny | Allow |
+| View analytics | Allow | Company-scoped | Deny |
+| View system activity log | Allow | Deny | Deny |
 
-Legend: ✅ allowed | ❌ denied (403) | 🔓 public (no login) | 👤 own records only
+## Enforcement
+- Unauthenticated requests should receive HTTP 401.
+- Authenticated users without permission should receive HTTP 403.
+- HR access to company-owned records must be restricted to the assigned company.
+- Candidate access to private records must be restricted to their own records.
+- Route permissions and service-level ownership checks work together.
 
 ## 1. Authentication and Account
 
@@ -77,3 +102,4 @@ Legend: ✅ allowed | ❌ denied (403) | 🔓 public (no login) | 👤 own recor
 3. "Own records only" (👤) is checked in the service/data layer by comparing the record owner to `req.user.id`. Role alone is not enough.
 4. Role comes from the signed token and is re-checked against the user record, so a deactivated or demoted user loses access immediately.
 5. A client can never choose its own role at registration.
+Note: This matrix documents intended access rules. Company-level isolation should also be verified against a real MySQL integration test environment.

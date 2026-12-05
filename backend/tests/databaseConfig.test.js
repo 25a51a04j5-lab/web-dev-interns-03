@@ -7,6 +7,7 @@ const env = require('../src/config/env');
 const database = require('../src/config/database');
 
 const originalEnv = {
+  nodeEnv: env.nodeEnv,
   databaseUrl: env.databaseUrl,
   databaseHost: env.databaseHost,
   databasePort: env.databasePort,
@@ -15,6 +16,10 @@ const originalEnv = {
   databasePassword: env.databasePassword,
   databaseSslCa: env.databaseSslCa,
 };
+
+beforeEach(() => {
+  env.nodeEnv = 'development';
+});
 
 afterEach(async () => {
   await database.close();

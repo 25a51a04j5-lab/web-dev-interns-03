@@ -1,7 +1,7 @@
 const AppError = require('../utils/AppError');
 
 function notFoundHandler(req, res, next) {
-  next(AppError.notFound(`Route ${req.method} ${req.originalUrl} not found`));
+  next(AppError.notFound(`Route ${req.method} ${req.path} not found`));
 }
 
 // Every error leaves the API in the same shape:
@@ -30,7 +30,11 @@ function errorHandler(err, req, res, next) {
   }
 
   // Unknown error: log it, but never leak internals to the client.
-  console.error(err);
+  console.error('Unhandled API error:', {
+    name: err.name,
+    method: req.method,
+    path: req.path,
+  });
   return res.status(500).json({
     error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' },
   });

@@ -86,6 +86,10 @@ mysql -u root -p ats < database/migrations/003_workflow_foreign_key_types.sql
 mysql -u root -p ats < database/seed/001_demo_seed.sql
 ```
 
+For additional synthetic workflow records during local QA, set `DEMO_SEED_PASSWORD`
+in `backend/.env` and run `node scripts/seedDemoData.js` from the `backend/` directory.
+The script refuses to run when `NODE_ENV=production` and never prints the password.
+
 Start the API:
 
 ```bash

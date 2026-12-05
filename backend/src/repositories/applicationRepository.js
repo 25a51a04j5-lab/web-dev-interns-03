@@ -84,6 +84,26 @@ async function findOfferDetails(id) {
   );
   return rows[0] || null;
 }
+async function findByIdForCompany(id, companyId) {
+  if (database.isDatabaseConfigured()) {
+    const { rows } = await database.query(
+      `SELECT a.*
+       FROM applications a
+       JOIN jobs j ON j.id = a.job_id
+       WHERE a.id = ? AND j.company_id = ?`,
+      [id, companyId],
+    );
+    return toApplication(rows[0]);
+  }
+
+  const application = await findById(id);
+  if (!application) return null;
+
+  const job = await jobRepository.findById(application.jobId);
+  return job && Number(job.companyId) === Number(companyId)
+    ? application
+    : null;
+}
 async function findByJobAndCandidate(jobId, candidateId) {
   if (database.isDatabaseConfigured()) {
     const { rows } = await database.query(
@@ -200,6 +220,7 @@ module.exports = {
   addHistory,
   create,
   findById,
+  findByIdForCompany,
   findOfferDetails,
   findByJobAndCandidate,
   getHistory,
