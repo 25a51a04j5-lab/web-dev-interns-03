@@ -78,9 +78,17 @@ export default function NotificationsWorkspace() {
                     {event.payload.scheduledAt && <p className="muted">Scheduled: {formatDate(event.payload.scheduledAt)}</p>}
                     <small>{formatDate(event.created_at)}</small>
                   </div>
-                  <span className={`notification-status ${event.delivery_status || 'pending'}`}>
-                    {event.delivery_status || 'pending'}
-                  </span>
+                  <div className="notification-delivery">
+                    <span className={`notification-status ${event.delivery_status || 'pending'}`}>
+                      {event.delivery_status || 'pending'}
+                    </span>
+                    {event.payload.deliveryMode === 'mock' && (
+                      <span className="notification-mode mock">Simulated · no email sent</span>
+                    )}
+                    {event.payload.deliveryMode === 'smtp' && (
+                      <span className="notification-mode">Email delivery enabled</span>
+                    )}
+                  </div>
                 </article>
               ))}
             </div>
