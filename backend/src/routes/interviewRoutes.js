@@ -20,5 +20,10 @@ router.patch('/interviews/:id/reschedule',
 router.patch('/interviews/:id/cancel',
   authenticate, requirePermission('interview:manage'), controller.cancel);
 
-module.exports = router;
+router.post('/interviews/:id/feedback',
+  authenticate, requirePermission('interview:feedback'), controller.submitFeedback);
 
+router.get('/interviews/:id/feedback',
+  authenticate, requirePermission('interview:feedback'), controller.listFeedback);
+
+module.exports = router;

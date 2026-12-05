@@ -13,7 +13,7 @@ Legend: ✅ allowed | ❌ denied (403) | 🔓 public (no login) | 👤 own recor
 | Log in | 🔓 | 🔓 | 🔓 | |
 | View own profile (`/me`) | ✅ | ✅ | ✅ | |
 | Create HR / Admin accounts | ✅ | ❌ | ❌ | Staff accounts are never self-registered |
-| List all users | ✅ | ❌ | ❌ | |
+| List company staff | ✅ | ❌ | ❌ | Limited to the administrator's company |
 | Change a user's role / deactivate | ✅ | ❌ | ❌ | |
 
 ## 2. Company and Jobs
@@ -67,7 +67,8 @@ Legend: ✅ allowed | ❌ denied (403) | 🔓 public (no login) | 👤 own recor
 | Action | Admin | HR | Candidate | Notes |
 |---|---|---|---|---|
 | View hiring analytics | ✅ | ✅ | ❌ | |
-| View system activity log | ✅ | ❌ | ❌ | |
+| View system activity log | ✅ | ❌ | ❌ | Admin-only endpoint and workspace |
+| View own workflow notifications | ✅ | ✅ | 👤 | Recipient is always taken from the authenticated account |
 
 ## Enforcement Rules
 

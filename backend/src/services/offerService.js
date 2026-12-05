@@ -84,10 +84,14 @@ async function getOffersByApplication(applicationId, actor) {
     : offers;
 }
 
-async function respondToOffer(id, status, actor) {
+async function respondToOffer(id, status, actor, responseNote) {
   if (actor?.role !== 'CANDIDATE') throw AppError.forbidden('Only candidates can respond to offers');
   if (!['ACCEPTED', 'DECLINED'].includes(status)) {
     throw AppError.badRequest('Response must be ACCEPTED or DECLINED');
+  }
+  if (responseNote !== undefined && responseNote !== null
+    && (typeof responseNote !== 'string' || responseNote.length > 2000)) {
+    throw AppError.badRequest('Response note must be 2000 characters or fewer');
   }
 
   const offer = await getVisibleOffer(id, actor);
@@ -96,7 +100,7 @@ async function respondToOffer(id, status, actor) {
     throw AppError.conflict('Only issued offers can be accepted or declined');
   }
 
-  const updated = await offerRepository.updateStatus(id, status);
+  const updated = await offerRepository.updateStatus(id, status, responseNote?.trim() || null);
   if (!updated) throw AppError.conflict('Offer response could not be saved');
 
   await activityLogService.logActivity(actor,
@@ -115,7 +119,6 @@ module.exports = {
   getOffersByApplication,
   respondToOffer,
 };
-
 
 
 

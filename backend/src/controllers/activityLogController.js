@@ -7,6 +7,7 @@ async function getActivityLogs(req, res, next) {
       actorId: req.query.actorId,
       action: req.query.action,
       entity: req.query.entity,
+      limit: req.query.limit,
     };
 
     const logs = await activityLogService.getActivityLogs(filters);

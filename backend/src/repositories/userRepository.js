@@ -87,6 +87,22 @@ async function list() {
   return [...users.values()].map((user) => ({ ...user }));
 }
 
+async function listStaffByCompany(companyId) {
+  if (database.isDatabaseConfigured()) {
+    const { rows } = await database.query(
+      `SELECT id, company_id, name, email, password_hash, role, is_active, created_at
+       FROM users
+       WHERE company_id = ? AND role IN ('ADMIN', 'HR')
+       ORDER BY id`,
+      [companyId],
+    );
+    return rows.map(toUser);
+  }
+  return [...users.values()]
+    .filter((user) => Number(user.companyId) === Number(companyId) && ['ADMIN', 'HR'].includes(user.role))
+    .map((user) => ({ ...user }));
+}
+
 async function setActive(id, isActive) {
   if (database.isDatabaseConfigured()) {
     await database.query(
@@ -109,4 +125,4 @@ function _reset() {
   nextId = 1;
 }
 
-module.exports = { create, findByEmail, findById, list, setActive, _reset };
+module.exports = { create, findByEmail, findById, list, listStaffByCompany, setActive, _reset };

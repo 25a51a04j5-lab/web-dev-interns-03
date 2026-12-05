@@ -1,0 +1,161 @@
+.onboarding-page {
+  display: grid;
+  gap: 20px;
+}
+
+.onboarding-heading h1 {
+  margin: 4px 0 8px;
+}
+
+.onboarding-heading > p:last-child {
+  margin: 0;
+}
+
+.onboarding-panel,
+.onboarding-task {
+  padding: 22px;
+}
+
+.onboarding-panel label,
+.onboarding-form label,
+.onboarding-edit-form label {
+  display: grid;
+  gap: 7px;
+  color: #536258;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.onboarding-panel select,
+.onboarding-form input,
+.onboarding-form textarea,
+.onboarding-edit-form input,
+.onboarding-edit-form textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: #26372d;
+}
+
+.onboarding-panel h2 {
+  margin: 22px 0 14px;
+}
+
+.onboarding-form,
+.onboarding-edit-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+
+.onboarding-form-wide {
+  grid-column: 1 / -1;
+}
+
+.onboarding-task-list {
+  display: grid;
+  gap: 12px;
+}
+
+.onboarding-task-list > h2 {
+  margin: 0;
+}
+
+.onboarding-task {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.onboarding-task-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.onboarding-task-main h2 {
+  margin: 4px 0;
+}
+
+.onboarding-task-main p:last-child {
+  margin-bottom: 0;
+}
+
+.onboarding-check {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #edf2eb;
+  color: #456d4c;
+  font-weight: 700;
+}
+
+.onboarding-task.completed {
+  background: #fafbf9;
+}
+
+.onboarding-complete-label,
+.onboarding-task-status strong {
+  color: var(--aqua-dark);
+  font-weight: 700;
+}
+
+.onboarding-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 18px 22px;
+}
+
+.onboarding-summary strong {
+  color: var(--aqua-dark);
+  font-size: 26px;
+}
+
+.onboarding-edit-form {
+  align-items: start;
+}
+
+.onboarding-task-status {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+}
+
+.onboarding-empty {
+  padding: 28px;
+}
+
+.onboarding-empty h2 {
+  margin-top: 0;
+}
+
+@media (max-width: 700px) {
+  .onboarding-form,
+  .onboarding-edit-form {
+    grid-template-columns: 1fr;
+  }
+
+  .onboarding-form-wide,
+  .onboarding-task-status {
+    grid-column: auto;
+  }
+
+  .onboarding-panel,
+  .onboarding-task {
+    padding: 17px;
+  }
+
+  .onboarding-task {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

@@ -2,16 +2,37 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
 
 const emptyTerms = {
-  position: '',
-  compensation: '',
+  salary: '',
+  currency: 'INR',
   startDate: '',
   expiresAt: '',
 };
 
+function dateInput(value) {
+  return value ? String(value).slice(0, 10) : '';
+}
+
+function normalizeOffer(offer) {
+  if (!offer) return null;
+  const snapshot = offer.template_snapshot || {};
+  return {
+    ...offer,
+    applicationId: offer.application_id,
+    issuedAt: offer.issued_at,
+    terms: {
+      position: snapshot.jobTitle || '',
+      salary: offer.salary,
+      currency: offer.salary_currency || 'INR',
+      startDate: dateInput(offer.start_date),
+      expiresAt: dateInput(offer.expiry_date),
+    },
+  };
+}
+
 function getTerms(offer) {
   return {
-    position: offer?.terms?.position || '',
-    compensation: offer?.terms?.compensation || '',
+    salary: offer?.terms?.salary ?? '',
+    currency: offer?.terms?.currency || 'INR',
     startDate: offer?.terms?.startDate || '',
     expiresAt: offer?.terms?.expiresAt || '',
   };
@@ -23,8 +44,6 @@ function HROffers() {
   const [offer, setOffer] = useState(null);
   const [loadedOfferFor, setLoadedOfferFor] = useState('');
   const [terms, setTerms] = useState(emptyTerms);
-  const [templateName, setTemplateName] = useState('standard');
-  const [preview, setPreview] = useState('');
   const [loadingApplications, setLoadingApplications] = useState(true);
   const [loadingOffer, setLoadingOffer] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -39,7 +58,7 @@ function HROffers() {
   const selectedApplication = eligibleApplications.find(
     (application) => String(application.id) === String(selectedId),
   );
-  const isEditable = !offer || offer.status === 'DRAFT';
+  const isEditable = !offer && selectedApplication?.stage === 'SELECTED';
 
   useEffect(() => {
     let active = true;
@@ -51,7 +70,10 @@ function HROffers() {
         const result = await api.get('/applications');
         if (!active) return;
 
-        const eligible = (result.applications || []).filter(
+        if (!Array.isArray(result.applications)) {
+          throw new Error('The application list response was incomplete.');
+        }
+        const eligible = result.applications.filter(
           (application) => ['SELECTED', 'OFFERED'].includes(application.stage),
         );
         setApplications(eligible);
@@ -80,8 +102,6 @@ function HROffers() {
       if (!selectedId) {
         setOffer(null);
         setTerms(emptyTerms);
-        setTemplateName('standard');
-        setPreview('');
         setLoadedOfferFor('');
         return;
       }
@@ -90,21 +110,18 @@ function HROffers() {
         setLoadingOffer(true);
         setError('');
         setMessage('');
-        const result = await api.get(`/applications/${selectedId}/offer`);
+        const result = await api.get(`/applications/${selectedId}/offers`);
         if (!active) return;
 
-        const loadedOffer = result.offer || null;
+        if (!Array.isArray(result.data)) throw new Error('The offer list response was incomplete.');
+        const loadedOffer = normalizeOffer(result.data[0] || null);
         setOffer(loadedOffer);
         setTerms(getTerms(loadedOffer));
-        setTemplateName(loadedOffer?.templateName || 'standard');
-        setPreview(result.preview || loadedOffer?.preview || '');
       } catch (err) {
         if (!active) return;
         if (err.status === 404) {
           setOffer(null);
           setTerms(emptyTerms);
-          setTemplateName('standard');
-          setPreview('');
         } else {
           setError(err.message || 'Unable to load offer details.');
         }
@@ -135,19 +152,19 @@ function HROffers() {
       setSaving(true);
       setError('');
       setMessage('');
-      const result = await api.put(`/applications/${selectedId}/offer`, {
-        templateName,
-        terms: {
-          ...terms,
-          expiresAt: terms.expiresAt || null,
-        },
+      const result = await api.post(`/applications/${selectedId}/offers`, {
+        salary: Number(terms.salary),
+        currency: terms.currency,
+        joiningDate: terms.startDate,
+        expiresAt: terms.expiresAt,
       });
-      if (!result.offer || result.offer.status !== 'DRAFT') {
+      const savedOffer = normalizeOffer(result.data);
+      if (!savedOffer || savedOffer.status !== 'DRAFT') {
         throw new Error('The server did not confirm that the offer draft was saved.');
       }
-      setOffer(result.offer);
-      setPreview(result.preview || result.offer?.preview || '');
-      setMessage('Offer draft saved. Review the generated preview before issuing it.');
+      setOffer(savedOffer);
+      setTerms(getTerms(savedOffer));
+      setMessage('Offer draft saved. Review the terms before issuing it.');
     } catch (err) {
       setError(err.message || 'Unable to save the offer draft.');
     } finally {
@@ -165,12 +182,12 @@ function HROffers() {
       setIssuing(true);
       setError('');
       setMessage('');
-      const result = await api.post(`/applications/${selectedId}/offer/issue`, {});
-      if (!result.offer || result.offer.status !== 'ISSUED') {
+      const result = await api.patch(`/offers/${offer.id}/issue`, {});
+      const issuedOffer = normalizeOffer(result.data);
+      if (!issuedOffer || issuedOffer.status !== 'ISSUED') {
         throw new Error('The server did not confirm that the offer was issued.');
       }
-      setOffer(result.offer);
-      setPreview(result.preview || result.offer?.preview || preview);
+      setOffer(issuedOffer);
       setMessage('Offer issued successfully.');
     } catch (err) {
       setError(err.message || 'Unable to issue the offer.');
@@ -246,43 +263,35 @@ function HROffers() {
               </div>
 
               <form className="offer-form" onSubmit={saveDraft}>
-                <label>
-                  Letter template
-                  <select
-                    value={templateName}
-                    onChange={(event) => setTemplateName(event.target.value)}
-                    disabled={!isEditable || saving || issuing}
-                  >
-                    <option value="standard">Standard offer</option>
-                  </select>
-                </label>
-
-                <label>
-                  Position title
-                  <input
-                    name="position"
-                    value={terms.position}
-                    onChange={updateTerm}
-                    required
-                    maxLength={180}
-                    disabled={!isEditable || saving || issuing}
-                    placeholder="e.g. Software Engineer"
-                  />
-                </label>
-
-                <label>
-                  Compensation details
-                  <textarea
-                    name="compensation"
-                    value={terms.compensation}
-                    onChange={updateTerm}
-                    required
-                    maxLength={2000}
-                    rows={3}
-                    disabled={!isEditable || saving || issuing}
-                    placeholder="Enter the compensation terms"
-                  />
-                </label>
+                <div className="offer-form-grid">
+                  <label>
+                    Annual salary
+                    <input
+                      name="salary"
+                      type="number"
+                      min="1"
+                      step="0.01"
+                      value={terms.salary}
+                      onChange={updateTerm}
+                      required
+                      disabled={!isEditable || saving || issuing}
+                    />
+                  </label>
+                  <label>
+                    Currency
+                    <select
+                      name="currency"
+                      value={terms.currency}
+                      onChange={updateTerm}
+                      disabled={!isEditable || saving || issuing}
+                    >
+                      <option value="INR">INR</option>
+                      <option value="USD">USD</option>
+                      <option value="EUR">EUR</option>
+                      <option value="GBP">GBP</option>
+                    </select>
+                  </label>
+                </div>
 
                 <div className="offer-form-grid">
                   <label>
@@ -303,6 +312,7 @@ function HROffers() {
                       type="date"
                       value={terms.expiresAt}
                       onChange={updateTerm}
+                      required
                       disabled={!isEditable || saving || issuing}
                     />
                   </label>
@@ -311,21 +321,24 @@ function HROffers() {
                 {isEditable && (
                   <div className="offer-actions">
                     <button className="primary-button" type="submit" disabled={saving || issuing}>
-                      {saving ? 'Saving draft...' : 'Save draft & generate preview'}
+                      {saving ? 'Saving draft...' : 'Save offer draft'}
                     </button>
-                    {offer?.status === 'DRAFT' && (
-                      <button
-                        className="small-action"
-                        type="button"
-                        onClick={issueOffer}
-                        disabled={saving || issuing}
-                      >
-                        {issuing ? 'Issuing offer...' : 'Issue offer'}
-                      </button>
-                    )}
                   </div>
                 )}
               </form>
+
+              {offer?.status === 'DRAFT' && (
+                <div className="offer-actions">
+                  <button
+                    className="small-action"
+                    type="button"
+                    onClick={issueOffer}
+                    disabled={saving || issuing}
+                  >
+                    {issuing ? 'Issuing offer...' : 'Issue offer'}
+                  </button>
+                </div>
+              )}
 
               {offer?.issuedAt && (
                 <p className="muted offer-issued-at">
@@ -334,14 +347,25 @@ function HROffers() {
               )}
             </div>
 
-            <aside className="offer-preview" aria-label="Generated offer preview">
-              <p className="eyebrow">LETTER PREVIEW</p>
-              <h3>{preview ? 'Generated offer letter' : 'Preview not generated yet'}</h3>
-              {preview ? (
-                <pre>{preview}</pre>
-              ) : (
+            <aside className="offer-preview" aria-label="Offer summary">
+              <p className="eyebrow">OFFER SUMMARY</p>
+              <h3>{offer?.terms?.position || 'Position is taken from the selected job'}</h3>
+              <p>
+                {offer
+                  ? `${offer.terms.currency} ${Number(offer.terms.salary).toLocaleString()}`
+                  : terms.salary
+                    ? `${terms.currency} ${Number(terms.salary).toLocaleString()}`
+                    : 'Enter salary to review the offer terms.'}
+              </p>
+              <p className="muted">
+                Start date: {formatDate(offer?.terms?.startDate || terms.startDate)}
+              </p>
+              <p className="muted">
+                Response deadline: {formatDate(offer?.terms?.expiresAt || terms.expiresAt)}
+              </p>
+              {!offer && selectedApplication?.stage !== 'SELECTED' && (
                 <p className="muted">
-                  Save the draft to generate and review the offer letter before issuing.
+                  Offers can only be created after the application reaches Selected.
                 </p>
               )}
             </aside>

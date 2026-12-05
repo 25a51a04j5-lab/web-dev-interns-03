@@ -1,0 +1,128 @@
+.notification-page {
+  display: grid;
+  gap: 18px;
+}
+
+.notification-heading,
+.activity-event-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.notification-heading h1 {
+  margin: 4px 0 8px;
+}
+
+.notification-heading p:last-child {
+  margin: 0;
+}
+
+.notification-list {
+  display: grid;
+  gap: 12px;
+}
+
+.notification-card {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  padding: 20px;
+}
+
+.notification-marker {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #edf2eb;
+  color: var(--aqua-dark);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.notification-copy .eyebrow {
+  margin: 0 0 4px;
+}
+
+.notification-copy h2,
+.activity-event-heading h2 {
+  margin: 0 0 7px;
+  font-size: 17px;
+}
+
+.notification-copy p {
+  margin: 0 0 7px;
+}
+
+.notification-copy small,
+.activity-event-heading time {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.notification-status {
+  border-radius: 20px;
+  padding: 5px 9px;
+  background: #edf2eb;
+  color: #536258;
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+.notification-status.failed {
+  background: #f8ece8;
+  color: #8c4d3e;
+}
+
+.notification-empty {
+  padding: 26px;
+}
+
+.notification-empty h2 {
+  margin-top: 0;
+}
+
+.activity-card {
+  padding: 20px;
+}
+
+.activity-event-heading p {
+  margin: 0 0 4px;
+}
+
+.activity-card > p {
+  margin: 7px 0;
+}
+
+.activity-card pre {
+  max-height: 180px;
+  overflow: auto;
+  margin: 12px 0 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: #f7f8f6;
+  color: #526057;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .notification-card {
+    grid-template-columns: 24px minmax(0, 1fr);
+    padding: 16px;
+  }
+
+  .notification-status {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .activity-event-heading {
+    flex-direction: column;
+  }
+}

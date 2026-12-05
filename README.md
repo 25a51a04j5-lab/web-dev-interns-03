@@ -6,26 +6,22 @@ applications, pipeline transitions, resumes, interviews, and offers.
 
 ## Project status
 
-The repository contains a working backend foundation and a growing React frontend. The backend
-uses MySQL-backed repositories, JWT authentication, and role-based authorization. Frontend
-screens cover public jobs, candidate workflows, HR job and application management, search, and
-offer workflows.
+Northstar ATS is a full-stack prototype with a MySQL-backed Express API and a React frontend.
+Authenticated workspaces cover candidates, HR staff, and administrators. Implemented workflows
+include:
 
-Implemented backend capabilities include:
-
-- Candidate registration and login, plus protected routes for Admin, HR, and Candidate roles
-- Job creation and status changes, public job visibility, and job search
-- Candidate applications, controlled application-stage transitions, and stage history
+- Authentication, role-based access, company settings, and company-scoped staff administration
+- Public job listings, HR job management, candidate applications, pipeline transitions, and
+  application history
 - Private PDF resume uploads and protected resume access
-- Interview scheduling, feedback, and authorization checks
-- Offer workflows for HR and candidate responses
-- Activity logging and notification-event integration
+- Company-scoped hiring analytics and candidate search
+- Interview scheduling, rescheduling, cancellation, and internal feedback
+- Offer creation and candidate acceptance or decline
+- Candidate onboarding checklists, in-app notifications, and an Admin-only activity history
+- Local containerized demo configuration using Docker Compose
 
-The database schema and synthetic seed data also include onboarding tasks and notification
-events. A complete onboarding workflow, analytics dashboard, deployment setup, and browser-based
-end-to-end suite are not currently documented as complete. Frontend integration is partial;
-refer to the implemented screens and tests rather than treating every backend workflow as a
-finished end-to-end user experience.
+The feature set has backend tests and frontend component/integration tests. It has not yet been
+verified as a live browser-to-MySQL deployment in this environment; see [Known gaps](#known-gaps).
 
 ## Technology
 
@@ -73,6 +69,7 @@ From the repository root, install the backend dependencies and create a local en
 cd backend
 npm install
 cp .env.example .env
+cd ..
 ```
 
 Edit `backend/.env` with your local MySQL connection details and a long, random `JWT_SECRET`.
@@ -83,6 +80,8 @@ Create the database and load the schema and synthetic development data:
 ```bash
 mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS ats"
 mysql -u root -p ats < database/migrations/001_initial_schema.sql
+mysql -u root -p ats < database/migrations/002_week3_workflows.sql
+mysql -u root -p ats < database/migrations/003_workflow_foreign_key_types.sql
 mysql -u root -p ats < database/seed/001_demo_seed.sql
 ```
 
@@ -108,6 +107,33 @@ npm run dev
 Vite prints the local development URL. The frontend API client uses `/api` by default; set
 `VITE_API_BASE_URL` when the API is hosted at a different base URL.
 
+### Run the containerized demo
+
+Docker Compose starts MySQL, applies the checked-in migrations and synthetic demo seed on a
+new database volume, starts the API, and serves the production frontend through Nginx.
+
+```bash
+cp .env.example .env
+```
+
+Set unique `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD`, and a strong random `JWT_SECRET` in `.env`,
+then run:
+
+```bash
+docker compose up --build -d
+docker compose ps
+curl http://localhost:8080/api/health
+```
+
+Open `http://localhost:8080` for the frontend. The default web port is `8080`; set `WEB_PORT`
+to change it. The API and database are not published directly to the host. Resume uploads and
+MySQL data use named Docker volumes. SMTP settings are optional; without them, workflow
+notifications are recorded in mock-delivery mode. Demo seed data and fixed demo credentials are
+for local demonstration only, not for a publicly exposed deployment.
+
+To stop the stack, run `docker compose down`. To preserve demo data, keep the named volumes.
+Removing persistent volumes destroys the stored database and resumes.
+
 ## Tests and build
 
 Run backend tests:
@@ -125,9 +151,15 @@ npm test
 npm run build
 ```
 
-The test suites cover backend authentication, authorization, jobs, applications, resumes,
-interviews, offers, activity logs, and notification services, along with frontend HR and
-candidate offer screens. These tests do not replace browser-based end-to-end testing.
+The backend tests cover authentication, authorization, jobs, applications, resumes, interviews,
+offers, onboarding, company administration, analytics, notifications, and activity history. The
+frontend tests cover the corresponding workspaces and candidate navigation across interviews
+and onboarding. These automated tests do not replace a live browser-to-database smoke test.
+
+Latest local validation: 25 backend suites / 127 tests passed; 11 frontend test files / 42 tests
+passed; the frontend production build passed. Docker Compose configuration parsed successfully.
+Container image builds and a live database/browser smoke test remain unverified because Docker
+daemon access was unavailable in the validation environment.
 
 ## Project documentation
 
@@ -137,6 +169,8 @@ candidate offer screens. These tests do not replace browser-based end-to-end tes
 - [Permission matrix](docs/permission-matrix.md)
 - [Application status transition rules](docs/status-transition-rules.md)
 - [Validation specification](docs/validation-spec.md)
+- [Analytics KPI definitions](docs/analytics-kpis.md)
+- [Manual QA checklist](docs/qa-checklist.md)
 - [Backend authentication notes](docs/auth-README.md)
 
 ## Security and data handling
@@ -150,8 +184,11 @@ candidate offer screens. These tests do not replace browser-based end-to-end tes
 
 ## Known gaps
 
-- Frontend coverage is incomplete; not every backend workflow has a complete connected UI.
-- Analytics definitions, backend queries, and dashboard are not present as a completed feature.
-- Onboarding task tables and seed data exist, but the complete workflow is not implemented.
-- Browser-based end-to-end verification and deployment configuration remain to be completed.
-- Local file storage is for development and is not a production storage solution.
+- Docker images have not been built or run here, and the Compose stack has not been smoke-tested
+  against a live MySQL instance.
+- No real-browser end-to-end run has been completed; current frontend validation uses Vitest and
+  Testing Library.
+- Resume storage is local or volume-backed for this prototype; production object storage,
+  backups, monitoring, and operational hardening are outside the current scope.
+- SMTP is optional and external email delivery has not been verified.
+- Seed users and fixed demo credentials are for local demonstration only.

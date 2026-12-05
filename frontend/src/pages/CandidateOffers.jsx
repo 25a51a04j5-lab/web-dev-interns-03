@@ -1,52 +1,103 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { api } from '../api/client';
 
+function dateInput(value) {
+  return value ? String(value).slice(0, 10) : '';
+}
+
+function normalizeOffer(offer) {
+  if (!offer) return null;
+  const snapshot = offer.template_snapshot || {};
+  return {
+    ...offer,
+    applicationId: offer.application_id,
+    issuedAt: offer.issued_at,
+    respondedAt: offer.responded_at,
+    terms: {
+      position: snapshot.jobTitle || '',
+      salary: offer.salary,
+      currency: offer.salary_currency || 'INR',
+      startDate: dateInput(offer.start_date),
+      expiresAt: dateInput(offer.expiry_date),
+    },
+  };
+}
+
 function CandidateOffers() {
+  const [applications, setApplications] = useState([]);
   const [applicationId, setApplicationId] = useState('');
   const [offer, setOffer] = useState(null);
-  const [preview, setPreview] = useState('');
   const [responseNote, setResponseNote] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loadingApplications, setLoadingApplications] = useState(true);
+  const [loadingOffer, setLoadingOffer] = useState(false);
   const [responding, setResponding] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const [hasSearched, setHasSearched] = useState(false);
 
-  async function loadOffer(event) {
-    event.preventDefault();
-    const normalizedId = applicationId.trim();
-    if (!/^[1-9]\d*$/.test(normalizedId)) {
-      setError('Enter a valid application ID.');
-      setOffer(null);
-      setPreview('');
-      setHasSearched(false);
-      return;
+  useEffect(() => {
+    let active = true;
+
+    async function loadApplications() {
+      try {
+        setLoadingApplications(true);
+        setError('');
+        const result = await api.get('/applications/mine');
+        if (!active) return;
+        if (!Array.isArray(result.applications)) {
+          throw new Error('Your application list response was incomplete.');
+        }
+        const ownedApplications = result.applications;
+        setApplications(ownedApplications);
+        setApplicationId((current) => (
+          ownedApplications.some((application) => String(application.id) === current)
+            ? current
+            : String(ownedApplications[0]?.id || '')
+        ));
+      } catch (err) {
+        if (active) setError(err.message || 'Unable to load your applications.');
+      } finally {
+        if (active) setLoadingApplications(false);
+      }
     }
 
-    try {
-      setLoading(true);
-      setError('');
-      setMessage('');
-      setOffer(null);
-      setPreview('');
-      setResponseNote('');
-      setHasSearched(false);
-      const result = await api.get(`/applications/${normalizedId}/offer`);
-      const loadedOffer = result.offer || null;
-      if (loadedOffer && !['ISSUED', 'ACCEPTED', 'DECLINED'].includes(loadedOffer.status)) {
-        setHasSearched(true);
+    loadApplications();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadOffer() {
+      if (!applicationId) {
+        setOffer(null);
+        setLoadingOffer(false);
         return;
       }
-      setOffer(loadedOffer);
-      setPreview(result.preview || loadedOffer?.preview || '');
-      setHasSearched(true);
-    } catch (err) {
-      setError(err.message || 'Unable to load this offer.');
-      setHasSearched(true);
-    } finally {
-      setLoading(false);
+
+      try {
+        setLoadingOffer(true);
+        setError('');
+        setMessage('');
+        setOffer(null);
+        setResponseNote('');
+        const result = await api.get(`/applications/${applicationId}/offers`);
+        if (!active) return;
+        if (!Array.isArray(result.data)) throw new Error('The offer list response was incomplete.');
+        setOffer(normalizeOffer(result.data[0] || null));
+      } catch (err) {
+        if (active) setError(err.message || 'Unable to load this offer.');
+      } finally {
+        if (active) setLoadingOffer(false);
+      }
     }
-  }
+
+    loadOffer();
+    return () => {
+      active = false;
+    };
+  }, [applicationId]);
 
   async function respond(decision) {
     if (!offer || offer.status !== 'ISSUED') return;
@@ -60,14 +111,15 @@ function CandidateOffers() {
       setResponding(true);
       setError('');
       setMessage('');
-      const result = await api.post(`/offers/${offer.id}/respond`, {
-        decision,
+      const result = await api.patch(`/offers/${offer.id}/respond`, {
+        status: decision,
         responseNote: responseNote.trim() || undefined,
       });
-      if (!result.offer || result.offer.status !== decision) {
+      const updatedOffer = normalizeOffer(result.data);
+      if (!updatedOffer || updatedOffer.status !== decision) {
         throw new Error('The server did not confirm your offer response.');
       }
-      setOffer(result.offer);
+      setOffer(updatedOffer);
       setMessage(decision === 'ACCEPTED'
         ? 'You accepted the offer.'
         : 'You declined the offer.');
@@ -102,36 +154,42 @@ function CandidateOffers() {
       <section className="panel hr-panel candidate-offer-lookup">
         <div className="panel-heading">
           <div>
-            <p className="eyebrow">FIND OFFER</p>
-            <h2>Application details</h2>
+            <p className="eyebrow">YOUR APPLICATIONS</p>
+            <h2>Select an application</h2>
           </div>
         </div>
-        <form className="candidate-offer-lookup-form" onSubmit={loadOffer}>
+        <div className="candidate-offer-lookup-form">
           <label>
-            Application ID
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={15}
+            Application
+            <select
               value={applicationId}
               onChange={(event) => setApplicationId(event.target.value)}
-              placeholder="Enter the application ID shared by HR"
-              required
-            />
+              disabled={loadingApplications || applications.length === 0}
+            >
+              {applications.length === 0 ? (
+                <option value="">No applications found</option>
+              ) : (
+                applications.map((application) => (
+                  <option key={application.id} value={application.id}>
+                    Application #{application.id} · Job #{application.jobId} · {application.stage}
+                  </option>
+                ))
+              )}
+            </select>
           </label>
-          <button className="primary-button" type="submit" disabled={loading}>
-            {loading ? 'Loading offer...' : 'View offer'}
-          </button>
-        </form>
-        <p className="muted candidate-offer-help">
-          Only an offer belonging to your candidate account can be shown. Ask HR for the
-          application ID if you do not have it.
-        </p>
+        </div>
       </section>
 
-      {hasSearched && !loading && !error && !offer && (
+      {loadingApplications && <p className="muted" role="status">Loading your applications...</p>}
+      {loadingOffer && <p className="muted" role="status">Loading offer details...</p>}
+      {!loadingApplications && !loadingOffer && !error && applications.length === 0 && (
         <section className="panel hr-panel">
-          <p className="empty-state">No issued offer was found for this application.</p>
+          <p className="empty-state">Submit a job application to see its offer here.</p>
+        </section>
+      )}
+      {!loadingApplications && !loadingOffer && !error && applications.length > 0 && !offer && (
+        <section className="panel hr-panel">
+          <p className="empty-state">There is no issued offer for this application yet.</p>
         </section>
       )}
 
@@ -140,7 +198,7 @@ function CandidateOffers() {
           <div className="panel-heading">
             <div>
               <p className="eyebrow">OFFER LETTER</p>
-              <h2>{offer.terms?.position || offer.position || 'Employment offer'}</h2>
+              <h2>{offer.terms?.position || 'Employment offer'}</h2>
             </div>
             <span className={`job-status status-${offer.status?.toLowerCase() || 'draft'}`}>
               {offer.status || 'UNKNOWN'}
@@ -154,11 +212,11 @@ function CandidateOffers() {
             </div>
             <div>
               <dt>Start date</dt>
-              <dd>{formatDate(offer.terms?.startDate || offer.startDate)}</dd>
+              <dd>{formatDate(offer.terms?.startDate)}</dd>
             </div>
             <div>
               <dt>Response deadline</dt>
-              <dd>{formatDate(offer.terms?.expiresAt || offer.expiresAt)}</dd>
+              <dd>{formatDate(offer.terms?.expiresAt)}</dd>
             </div>
             <div>
               <dt>Issued</dt>
@@ -166,24 +224,16 @@ function CandidateOffers() {
             </div>
           </dl>
 
-          {offer.terms?.compensation && (
+          {offer.terms?.salary && (
             <div className="candidate-offer-terms">
-              <h3>Compensation</h3>
-              <p>{offer.terms.compensation}</p>
+              <h3>Annual salary</h3>
+              <p>{offer.terms.currency} {Number(offer.terms.salary).toLocaleString()}</p>
             </div>
           )}
 
           <div className="candidate-offer-letter">
-            <h3>Offer letter</h3>
-            {preview ? (
-              <pre>{preview}</pre>
-            ) : offer.documentUrl ? (
-              <a href={offer.documentUrl} target="_blank" rel="noreferrer">
-                Open offer letter
-              </a>
-            ) : (
-              <p className="muted">The offer letter preview is not available.</p>
-            )}
+            <h3>Offer details</h3>
+            <p>These terms were provided by the hiring team for your selected application.</p>
           </div>
 
           {offer.status === 'ISSUED' ? (

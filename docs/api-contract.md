@@ -29,6 +29,110 @@ clients cannot request another candidate's applications.
 
 Response: `200` with `{ "applications": [ ... ] }`.
 
+## Company and staff administration
+
+### Get or update the administrator's company
+
+`GET /api/company/me` and `PATCH /api/company/me`
+
+Access: Administrator whose account belongs to the company being managed. The
+company ID comes from the authenticated account and cannot be selected by the
+client.
+
+Update request:
+
+```json
+{
+  "name": "Northstar Labs",
+  "website": "https://northstar.example.test",
+  "description": "Recruitment workspace"
+}
+```
+
+The name is 2-160 characters, the optional website must use HTTP or HTTPS, and the
+optional description is limited to 10000 characters. Responses use
+`{ "company": { ... } }`.
+
+### List and create company staff
+
+`GET /api/auth/users` and `POST /api/auth/users`
+
+Access: Administrator for staff accounts in their company. Public registration
+continues to create Candidate accounts only. Staff creation accepts `ADMIN` or
+`HR` roles and assigns the authenticated administrator's company.
+
+### Activate or deactivate staff
+
+`PATCH /api/auth/users/:id/status`
+
+Access: Administrator for staff accounts in their company. The request is
+`{ "isActive": true }` or `{ "isActive": false }`. Administrators cannot
+deactivate themselves or modify another company's staff.
+
+## Notifications and activity history
+
+### List my workflow notifications
+
+`GET /api/notifications/mine`
+
+Access: any authenticated user. The server filters by the authenticated user ID;
+clients cannot request notifications for another recipient.
+
+Response: `{ "success": true, "count": 1, "data": [ ... ] }`. The payload includes
+the workflow message and delivery mode/status. Notification events are in-app
+records; SMTP is optional and is not required for the workspace timeline.
+
+### List system activity history
+
+`GET /api/activity-logs?limit=200`
+
+Access: Administrator only. The optional limit is capped by the server, and the
+response includes action, actor, entity, metadata, and timestamp.
+
+## Onboarding
+
+Onboarding tasks become available after an offer is accepted. Task responses use
+`{ "success": true, "data": [ ... ] }` for lists and
+`{ "success": true, "data": { ... } }` for a single task.
+
+### List tasks for an application
+
+`GET /api/applications/:applicationId/onboarding-tasks`
+
+Access: HR/Admin for applications in their company; the owning Candidate may view
+their own tasks.
+
+### Assign a task
+
+`POST /api/applications/:applicationId/onboarding-tasks`
+
+Access: HR/Admin for an application with an accepted offer.
+
+```json
+{
+  "title": "Verify identity",
+  "description": "Upload identification documents.",
+  "dueAt": "2027-01-20T23:59:59Z"
+}
+```
+
+`title` is required (2-180 characters); `description` is optional (up to 5000
+characters) and `dueAt` is an optional valid timestamp. Response: `201`.
+
+### Update an incomplete task
+
+`PATCH /api/onboarding-tasks/:id`
+
+Access: HR/Admin for the task's company. Completed tasks cannot be edited.
+Request fields match task assignment. Response: `200`.
+
+### Complete a task
+
+`PATCH /api/onboarding-tasks/:id/complete`
+
+Access: the Candidate who owns the associated application. Completion is recorded
+once with the acting candidate and timestamp. Response: `200`.
+
 ## Interviews
 
 ### List interviews for an application
@@ -36,23 +140,14 @@ Response: `200` with `{ "applications": [ ... ] }`.
 `GET /api/applications/:applicationId/interviews`
 
 Access: HR/Admin for applications in their company; the owning Candidate may view
-their interviews.
+their interviews. Candidate responses omit internal interviewer and note fields.
 
-Response: `200`
+Response: `200` with `{ "success": true, "data": [ ... ] }`.
 
 ```json
 {
-  "interviews": [
-    {
-      "id": 31,
-      "applicationId": 18,
-      "scheduledAt": "2026-12-01T10:00:00Z",
-      "durationMinutes": 45,
-      "meetingUrl": "https://meet.example.test/...",
-      "status": "SCHEDULED",
-      "notes": null
-    }
-  ]
+  "success": true,
+  "data": []
 }
 ```
 
@@ -67,28 +162,32 @@ Request:
 ```json
 {
   "scheduledAt": "2026-12-01T10:00:00Z",
+  "interviewerId": 12,
   "durationMinutes": 45,
   "meetingUrl": "https://meet.example.test/...",
   "notes": "Technical interview"
 }
 ```
 
-`durationMinutes` must be a positive integer. The created interview has status
-`SCHEDULED`. Response: `201` with `{ "interview": { ... } }`.
+`interviewerId` must identify an HR user. `durationMinutes` must be an integer
+between 15 and 480. The schedule must be in the future and must not overlap another
+interview assigned to that interviewer. Scheduling an application in `SCREENING`
+advances it to `INTERVIEW`. Response: `201` with
+`{ "success": true, "data": { ... } }`.
 
 ### Reschedule an interview
 
-`PATCH /api/interviews/:id`
+`PATCH /api/interviews/:id/reschedule`
 
 Access: HR/Admin for the interview's company. Only scheduled interviews may be
 rescheduled.
 
 Request: the same scheduling fields as above. The resulting status is
-`RESCHEDULED`. Response: `200` with `{ "interview": { ... } }`.
+`RESCHEDULED`. Response: `200` with `{ "success": true, "data": { ... } }`.
 
 ### Cancel an interview
 
-`POST /api/interviews/:id/cancel`
+`PATCH /api/interviews/:id/cancel`
 
 Access: HR/Admin for the interview's company. Only scheduled or rescheduled
 interviews may be cancelled.
@@ -99,13 +198,14 @@ Request:
 { "reason": "Candidate requested a different time" }
 ```
 
-Response: `200` with `{ "interview": { "status": "CANCELLED" } }`.
+Response: `200` with `{ "success": true, "data": { ... } }`.
 
 ### Submit interview feedback
 
 `POST /api/interviews/:id/feedback`
 
-Access: HR/Admin for the interview's company.
+Access: HR/Admin for the interview's company. Candidates cannot read or submit
+internal panel feedback.
 
 Request:
 
@@ -117,7 +217,9 @@ Request:
 ```
 
 `rating` is optional and, when provided, is an integer from 1 through 5.
-Response: `201` with `{ "feedback": { ... } }`.
+Response: `201` with `{ "success": true, "data": { ... } }`.
+
+`GET /api/interviews/:id/feedback` lists feedback to HR/Admin only.
 
 ## Offers
 
@@ -125,54 +227,51 @@ Offer statuses are `DRAFT`, `ISSUED`, `ACCEPTED`, and `DECLINED`. `ACCEPTED` and
 `DECLINED` are terminal. An offer may be issued only once from `DRAFT`; only its
 owning Candidate may respond to an issued offer.
 
-### Get an application's offer
+### List offers for an application
 
-`GET /api/applications/:applicationId/offer`
+`GET /api/applications/:applicationId/offers`
 
 Access: HR/Admin for applications in their company; the owning Candidate may view
-the offer after it is issued. Draft offers are hidden from Candidates.
+only offers whose status is `ISSUED`, `ACCEPTED`, or `DECLINED`.
 
-Response: `200` with `{ "offer": { ... } }`. Response fields include the offer ID,
-application ID, template name, status, issued/response timestamps, and generated
-letter preview when available.
+Response: `200` with `{ "success": true, "data": [ ... ] }`. Offer records use
+database field names, including `application_id`, `salary_currency`, `start_date`,
+`expiry_date`, `template_snapshot`, `issued_at`, and `responded_at`.
 
-### Draft an offer
+### Create an offer draft
 
-`PUT /api/applications/:applicationId/offer`
+`POST /api/applications/:applicationId/offers`
 
-Access: HR/Admin for applications in their company.
+Access: HR/Admin for applications in their company. The application must be in
+`SELECTED` stage and may have only one offer.
 
 Request:
 
 ```json
 {
-  "templateName": "standard",
-  "terms": {
-    "position": "Software Engineer",
-    "compensation": "As agreed",
-    "startDate": "2027-01-15",
-    "expiresAt": "2027-01-05"
-  }
+  "salary": 50000,
+  "currency": "INR",
+  "joiningDate": "2027-01-15",
+  "expiresAt": "2027-01-05"
 }
 ```
 
-Saving a draft does not expose it to the Candidate. Response: `200` with
-`{ "offer": { ... }, "preview": "..." }`. Offer terms and generated document
-storage must remain server-controlled; clients must not submit a storage key.
+The server derives company, job, and candidate details from the application and
+stores them in `template_snapshot`. Response: `201` with
+`{ "success": true, "data": { ... } }`.
 
 ### Issue a drafted offer
 
-`POST /api/applications/:applicationId/offer/issue`
+`PATCH /api/offers/:id/issue`
 
-Access: HR/Admin for applications in their company.
-
-The server generates and stores the letter, changes the offer to `ISSUED`, records
-the issuer and issue time, and queues an offer notification. Response: `200` with
-`{ "offer": { ... } }`.
+Access: HR/Admin for the offer's company. The application must still be in
+`SELECTED` stage. A successful issue changes the offer to `ISSUED` and the
+application to `OFFERED`. Response: `200` with
+`{ "success": true, "data": { ... } }`.
 
 ### Accept or decline an offer
 
-`POST /api/offers/:id/respond`
+`PATCH /api/offers/:id/respond`
 
 Access: the Candidate who owns the associated application.
 
@@ -180,14 +279,15 @@ Request:
 
 ```json
 {
-  "decision": "ACCEPTED",
+  "status": "ACCEPTED",
   "responseNote": "Thank you. I accept the offer."
 }
 ```
 
-`decision` must be `ACCEPTED` or `DECLINED`. A response is allowed only while the
-offer is `ISSUED` and can be submitted once. Response: `200` with
-`{ "offer": { ... } }`.
+`status` must be `ACCEPTED` or `DECLINED`. `responseNote` is optional and limited
+to 2000 characters. A response is allowed only while the offer is `ISSUED` and can
+be submitted once. Response: `200` with
+`{ "success": true, "data": { ... } }`.
 
 ## Notifications
 
