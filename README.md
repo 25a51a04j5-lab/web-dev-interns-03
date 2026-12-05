@@ -108,6 +108,33 @@ npm run dev
 Vite prints the local development URL. The frontend API client uses `/api` by default; set
 `VITE_API_BASE_URL` when the API is hosted at a different base URL.
 
+### Run the containerized demo
+
+Docker Compose starts MySQL, applies the checked-in migrations and synthetic demo seed on a
+new database volume, starts the API, and serves the production frontend through Nginx.
+
+```bash
+cp .env.example .env
+```
+
+Set unique `MYSQL_ROOT_PASSWORD`, `MYSQL_PASSWORD`, and a strong random `JWT_SECRET` in `.env`,
+then run:
+
+```bash
+docker compose up --build -d
+docker compose ps
+curl http://localhost:8080/api/health
+```
+
+Open `http://localhost:8080` for the frontend. The default web port is `8080`; set `WEB_PORT`
+to change it. The API and database are not published directly to the host. Resume uploads and
+MySQL data use named Docker volumes. SMTP settings are optional; without them, workflow
+notifications are recorded in mock-delivery mode. Demo seed data and fixed demo credentials are
+for local demonstration only, not for a publicly exposed deployment.
+
+To stop the stack, run `docker compose down`. To preserve demo data, keep the named volumes.
+Removing persistent volumes destroys the stored database and resumes.
+
 ## Tests and build
 
 Run backend tests:
