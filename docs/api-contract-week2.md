@@ -1,5 +1,9 @@
 
-# Week 2 API Contract
+# Archived Week 2 API Notes
+
+> This is a historical planning document and may contain endpoint names that changed
+> during implementation. Use the current [API contract](./api-contract.md) for all
+> implemented routes and request/response shapes.
 
 ## 1. Authentication
 

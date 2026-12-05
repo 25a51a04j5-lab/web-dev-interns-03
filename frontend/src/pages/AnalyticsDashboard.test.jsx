@@ -23,37 +23,62 @@ const dashboard = {
     { stage: 'APPLIED', count: 6 },
     { stage: 'SCREENING', count: 3 },
   ],
+  stageConversion: [
+    { stage: 'APPLIED', reached: 11, conversionRate: 100 },
+    { stage: 'SCREENING', reached: 7, conversionRate: 64 },
+  ],
+  offerOutcomes: { draft: 1, issued: 2, accepted: 3, declined: 1 },
   applicationTrend: [
     { period: '2026-12-04', applications: 2 },
     { period: '2026-12-05', applications: 3 },
   ],
   topJobs: [{ jobId: 7, title: 'Product Engineer', applications: 5 }],
+  jobOptions: [{ jobId: 7, title: 'Product Engineer', status: 'PUBLISHED' }],
 };
 
 describe('AnalyticsDashboard', () => {
   afterEach(() => vi.clearAllMocks());
 
-  it('loads live metrics and renders trend, pipeline, and job rankings', async () => {
+  it('loads live metrics and renders analytics charts, filters, and definitions', async () => {
     api.get.mockResolvedValue({ analytics: dashboard });
     render(<AnalyticsDashboard />);
 
     expect(await screen.findByText('Hiring intelligence')).toBeInTheDocument();
-    expect(await screen.findByText('Product Engineer')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('Product Engineer', { selector: '.job-title' })).toBeInTheDocument());
     expect(screen.getByText('75%')).toBeInTheDocument();
     expect(screen.getByText('18.5 days')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /application trend/i })).toBeInTheDocument();
-    expect(api.get).toHaveBeenCalledWith('/analytics/overview?range=30d');
+    expect(screen.getByText('Stage conversion')).toBeInTheDocument();
+    expect(screen.getByText('Offer outcomes')).toBeInTheDocument();
+    expect(screen.getByText('Awaiting response')).toBeInTheDocument();
+    expect(screen.getByTitle(/distinct applications.*reached each stage/i)).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith('/analytics/overview?range=30d&jobStatus=ALL');
   });
 
   it('reloads metrics when the reporting period changes', async () => {
     api.get.mockResolvedValue({ analytics: dashboard });
     render(<AnalyticsDashboard />);
-    await screen.findByText('Product Engineer');
+    await waitFor(() => expect(screen.getByText('Product Engineer', { selector: '.job-title' })).toBeInTheDocument());
 
     fireEvent.change(screen.getByLabelText('Reporting period'), { target: { value: '90d' } });
 
     await waitFor(() => {
-      expect(api.get).toHaveBeenLastCalledWith('/analytics/overview?range=90d');
+      expect(api.get).toHaveBeenLastCalledWith('/analytics/overview?range=90d&jobStatus=ALL');
+    });
+  });
+
+  it('applies job and job-status filters to the analytics request', async () => {
+    api.get.mockResolvedValue({ analytics: dashboard });
+    render(<AnalyticsDashboard />);
+    await waitFor(() => expect(screen.getByText('Product Engineer', { selector: '.job-title' })).toBeInTheDocument());
+
+    fireEvent.change(screen.getByLabelText('Filter by job'), { target: { value: '7' } });
+    fireEvent.change(screen.getByLabelText('Filter by job status'), { target: { value: 'PUBLISHED' } });
+
+    await waitFor(() => {
+      expect(api.get).toHaveBeenLastCalledWith(
+        '/analytics/overview?range=30d&jobStatus=PUBLISHED&jobId=7'
+      );
     });
   });
 
@@ -78,6 +103,8 @@ describe('AnalyticsDashboard', () => {
           averageTimeToHireDays: null,
         },
         pipeline: [],
+        stageConversion: [],
+        offerOutcomes: { draft: 0, issued: 0, accepted: 0, declined: 0 },
         applicationTrend: [{ period: '2026-12-05', applications: 0 }],
         topJobs: [],
       },
@@ -86,6 +113,8 @@ describe('AnalyticsDashboard', () => {
 
     expect(await screen.findByText('No applications in this period yet.')).toBeInTheDocument();
     expect(screen.getByText('No job applications to rank yet.')).toBeInTheDocument();
+    expect(screen.getByText('No stage history in this period yet.')).toBeInTheDocument();
+    expect(screen.getByText('No offers in this period yet.')).toBeInTheDocument();
     expect(screen.getByText('Not available')).toBeInTheDocument();
   });
 });

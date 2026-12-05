@@ -17,12 +17,18 @@ beforeEach(() => {
     if (sql.includes('GROUP BY a.stage')) {
       return { rows: [{ stage: 'APPLIED', count: 5 }] };
     }
+    if (sql.includes('application_stage_history')) {
+      return { rows: [{ stage: 'APPLIED', count: 8 }, { stage: 'SCREENING', count: 4 }] };
+    }
     if (sql.includes('AS interviews')) return { rows: [{ interviews: 1 }] };
     if (sql.includes('GROUP BY o.status')) {
       return { rows: [{ status: 'ACCEPTED', total: 1 }, { status: 'ISSUED', total: 2 }] };
     }
     if (sql.includes('averageTimeToHireDays')) {
       return { rows: [{ averageTimeToHireDays: 12 }] };
+    }
+    if (sql.includes('SELECT id AS jobId')) {
+      return { rows: [{ jobId: 8, title: 'Engineer', status: 'PUBLISHED' }] };
     }
     if (sql.includes('AS jobId')) {
       return { rows: [{ jobId: 8, title: 'Engineer', applications: 3 }] };
@@ -37,6 +43,8 @@ test('aggregates analytics with company filters on every data query', async () =
     startAt: '2026-11-06',
     endAt: '2026-12-06T00:00:00.000Z',
     interval: 'day',
+    jobId: null,
+    jobStatus: 'ALL',
   });
 
   expect(result).toEqual({
@@ -49,13 +57,34 @@ test('aggregates analytics with company filters on every data query', async () =
       declinedOffers: 0,
       averageTimeToHireDays: 12,
     },
+    offerCounts: [{ status: 'ACCEPTED', total: 1 }, { status: 'ISSUED', total: 2 }],
     pipeline: [{ stage: 'APPLIED', count: 5 }],
+    stageReach: [{ stage: 'APPLIED', count: 8 }, { stage: 'SCREENING', count: 4 }],
     applicationTrend: [{ period: '2026-12-01', applications: 3 }],
     topJobs: [{ jobId: 8, title: 'Engineer', applications: 3 }],
+    jobOptions: [{ jobId: 8, title: 'Engineer', status: 'PUBLISHED' }],
   });
-  expect(database.query).toHaveBeenCalledTimes(8);
+  expect(database.query).toHaveBeenCalledTimes(10);
   for (const [, values] of database.query.mock.calls) {
     expect(values).toContain(41);
+  }
+});
+
+test('applies company, selected job, and job status to workflow metrics', async () => {
+  await repository.getMetrics({
+    companyId: 41,
+    startAt: '2026-11-06',
+    endAt: '2026-12-06T00:00:00.000Z',
+    interval: 'day',
+    jobId: 8,
+    jobStatus: 'PUBLISHED',
+  });
+
+  const scopedCalls = database.query.mock.calls.filter(([sql]) => !sql.includes('SELECT id AS jobId'));
+  for (const [sql, values] of scopedCalls) {
+    if (sql.includes('j.company_id') && !sql.includes('AS activeJobs')) {
+      expect(values).toEqual(expect.arrayContaining([41, 8, 'PUBLISHED']));
+    }
   }
 });
 
