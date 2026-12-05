@@ -29,6 +29,46 @@ clients cannot request another candidate's applications.
 
 Response: `200` with `{ "applications": [ ... ] }`.
 
+## Company and staff administration
+
+### Get or update the administrator's company
+
+`GET /api/company/me` and `PATCH /api/company/me`
+
+Access: Administrator whose account belongs to the company being managed. The
+company ID comes from the authenticated account and cannot be selected by the
+client.
+
+Update request:
+
+```json
+{
+  "name": "Northstar Labs",
+  "website": "https://northstar.example.test",
+  "description": "Recruitment workspace"
+}
+```
+
+The name is 2-160 characters, the optional website must use HTTP or HTTPS, and the
+optional description is limited to 10000 characters. Responses use
+`{ "company": { ... } }`.
+
+### List and create company staff
+
+`GET /api/auth/users` and `POST /api/auth/users`
+
+Access: Administrator for staff accounts in their company. Public registration
+continues to create Candidate accounts only. Staff creation accepts `ADMIN` or
+`HR` roles and assigns the authenticated administrator's company.
+
+### Activate or deactivate staff
+
+`PATCH /api/auth/users/:id/status`
+
+Access: Administrator for staff accounts in their company. The request is
+`{ "isActive": true }` or `{ "isActive": false }`. Administrators cannot
+deactivate themselves or modify another company's staff.
+
 ## Onboarding
 
 Onboarding tasks become available after an offer is accepted. Task responses use

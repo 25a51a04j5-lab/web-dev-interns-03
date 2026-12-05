@@ -16,6 +16,7 @@ const interviewRoutes = require('./routes/interviewRoutes');
 const offerRoutes = require('./routes/offerRoutes');
 const analyticsRoutes = require('./routes/analyticsRoutes');
 const onboardingRoutes = require('./routes/onboardingRoutes');
+const companyRoutes = require('./routes/companyRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
@@ -25,6 +26,7 @@ app.use(express.json({ limit: '100kb' }));
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 
 app.use('/api/auth', authRoutes);
+app.use('/api/company', companyRoutes);
 app.use('/api/candidates', candidateRoutes);
 app.use('/api/jobs', jobRoutes);
 app.use('/api', searchRoutes);
@@ -41,4 +43,3 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 module.exports = app;
-
