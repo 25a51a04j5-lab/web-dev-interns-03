@@ -71,6 +71,46 @@ describe('authenticated workspace', () => {
     expect(screen.queryByRole('button', { name: /^Jobs/ })).not.toBeInTheDocument();
   });
 
+  it('navigates a signed-in candidate through interview and onboarding workflows', async () => {
+    localStorage.setItem('qveto_token', 'candidate-token');
+    api.get.mockImplementation((endpoint) => {
+      if (endpoint === '/auth/me') return Promise.resolve({ user: candidateUser });
+      if (endpoint === '/applications/mine') {
+        return Promise.resolve({ applications: [{ id: 14, jobId: 3, stage: 'OFFERED' }] });
+      }
+      if (endpoint === '/applications/14/interviews') {
+        return Promise.resolve({
+          success: true,
+          data: [{
+            id: 21,
+            application_id: 14,
+            scheduled_at: '2035-01-01T10:00:00Z',
+            duration_minutes: 60,
+            status: 'SCHEDULED',
+          }],
+        });
+      }
+      if (endpoint === '/applications/14/onboarding-tasks') {
+        return Promise.resolve({
+          success: true,
+          data: [{ id: 30, application_id: 14, title: 'Identity verification' }],
+        });
+      }
+      throw new Error(`Unexpected request: ${endpoint}`);
+    });
+
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Hello, Casey' });
+    fireEvent.click(screen.getByRole('button', { name: 'Interviews' }));
+    expect(await screen.findByText('SCHEDULED')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'My Onboarding' }));
+    expect(await screen.findByRole('heading', { name: 'Identity verification' })).toBeInTheDocument();
+    expect(api.get).toHaveBeenCalledWith('/applications/mine');
+    expect(api.get).toHaveBeenCalledWith('/applications/14/interviews');
+    expect(api.get).toHaveBeenCalledWith('/applications/14/onboarding-tasks');
+  });
+
   it('registers new users as candidate sessions and signs them in', async () => {
     api.post.mockResolvedValue({ token: 'new-token', user: candidateUser });
     api.get.mockResolvedValue({ applications: [] });
