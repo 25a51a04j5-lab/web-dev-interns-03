@@ -3,7 +3,7 @@
 // (see docs/auth-README.md) and keep the error handlers LAST.
 
 const express = require('express');
-
+const helmet = require('helmet');
 const authRoutes = require('./routes/authRoutes');
 const protectedRoutes = require('./routes/protectedRoutes');
 const jobRoutes = require('./routes/jobRoutes');
@@ -14,10 +14,11 @@ const searchRoutes = require('./routes/searchRoutes');
 const activityLogRoutes = require('./routes/activityLogRoutes');
 const interviewRoutes = require('./routes/interviewRoutes');
 const offerRoutes = require('./routes/offerRoutes');
+const analyticsRoutes = require('./routes/analyticsRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
-
+app.use(helmet());
 app.use(express.json({ limit: '100kb' }));
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
@@ -29,6 +30,7 @@ app.use('/api', searchRoutes);
 app.use('/api/activity-logs', activityLogRoutes);
 app.use('/api', interviewRoutes);
 app.use('/api', offerRoutes);
+app.use('/api/analytics', analyticsRoutes);
 app.use('/api', applicationRoutes);
 app.use('/api', resumeRoutes);
 app.use('/api', protectedRoutes);
@@ -37,6 +39,3 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 module.exports = app;
-
-
-

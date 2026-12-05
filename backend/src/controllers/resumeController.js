@@ -20,7 +20,7 @@ const downloadOwn = wrap(async (req, res) => {
 });
 
 const downloadForApplication = wrap(async (req, res) => {
-  const resume = await resumeService.getForApplication(validateId(req.params.id));
+  const resume = await resumeService.getForApplication(validateId(req.params.id), req.user);
   sendResume(res, resume, await resumeService.readFile(resume));
 });
 

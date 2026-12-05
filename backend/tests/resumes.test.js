@@ -12,12 +12,12 @@ const storage = require('../src/config/storage');
 const PASSWORD = 'Passw0rdOK';
 const pdf = Buffer.from('%PDF-1.4 synthetic resume');
 
-async function tokenFor(name, email, role) {
+async function tokenFor(name, email, role, companyId = null) {
   if (role === 'CANDIDATE') {
     const result = await authService.registerCandidate({ name, email, password: PASSWORD });
     return { token: result.token };
   }
-  await authService.createStaff({ name, email, password: PASSWORD, role });
+  await authService.createStaff({ name, email, password: PASSWORD, role, companyId });
   const response = await request(app).post('/api/auth/login').send({ email, password: PASSWORD });
   return { token: response.body.token };
 }
@@ -69,20 +69,38 @@ describe('protected resumes', () => {
   });
 
   test('HR can download an application resume, but candidates cannot download another application resume', async () => {
-    const hr = await tokenFor('Resume HR', 'resume-hr@example.com', 'HR');
+    const companyId = 10;
+    const hr = await tokenFor('Resume HR', 'resume-hr@example.com', 'HR', companyId);
     const candidate = await tokenFor('Application Candidate', 'application-resume@example.com', 'CANDIDATE');
+
+    const hrUser = await userRepository.findByEmail('resume-hr@example.com');
+    const candidateUser = await userRepository.findByEmail('application-resume@example.com');
+
+    const job = await jobRepository.create({
+      companyId,
+      createdBy: hrUser.id,
+      title: 'Synthetic QA Developer',
+      description: 'Test job',
+      requirements: 'Testing',
+      location: 'Remote',
+      employmentType: 'FULL_TIME',
+      closesAt: null,
+    });
+
     await resumeRepository.create({
-      candidateId: 2,
+      candidateId: candidateUser.id,
       originalFilename: 'application.pdf',
       storageKey: 'resumes/application.pdf',
       mimeType: 'application/pdf',
       sizeBytes: pdf.length,
     });
+
     await fs.mkdir(storage.resumeDirectory, { recursive: true });
     await fs.writeFile(path.join(storage.resumeDirectory, 'application.pdf'), pdf);
+
     const application = await applicationRepository.create({
-      jobId: 1,
-      candidateId: 2,
+      jobId: job.id,
+      candidateId: candidateUser.id,
       coverLetter: null,
     });
 
@@ -95,5 +113,6 @@ describe('protected resumes', () => {
       .get(`/api/applications/${application.id}/resume`)
       .set('Authorization', `Bearer ${hr.token}`);
     expect(allowed.status).toBe(200);
+    expect(allowed.headers['content-type']).toMatch(/application\/pdf/);
   });
 });

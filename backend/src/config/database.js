@@ -4,6 +4,7 @@ const env = require('./env');
 let pool;
 
 function isDatabaseConfigured() {
+  if (env.nodeEnv === 'test') return false;
   return Boolean(env.databaseUrl || (env.databaseName && env.databaseUser));
 }
 
