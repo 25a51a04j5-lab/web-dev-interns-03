@@ -61,8 +61,27 @@ async function history(req, res, next) {
   }
 }
 
-module.exports = {
-  history, schedule, list, get, reschedule, cancel };
+async function submitFeedback(req, res, next) {
+  try {
+    const feedback = await service.submitFeedback(
+      Number(req.params.id), req.body, req.user
+    );
+    res.status(201).json({ success: true, data: feedback });
+  } catch (error) {
+    next(error);
+  }
+}
 
+async function listFeedback(req, res, next) {
+  try {
+    const feedback = await service.getFeedback(Number(req.params.id), req.user);
+    res.json({ success: true, data: feedback });
+  } catch (error) {
+    next(error);
+  }
+}
+
+module.exports = {
+  history, schedule, list, get, reschedule, cancel, submitFeedback, listFeedback };
 
 

@@ -36,23 +36,14 @@ Response: `200` with `{ "applications": [ ... ] }`.
 `GET /api/applications/:applicationId/interviews`
 
 Access: HR/Admin for applications in their company; the owning Candidate may view
-their interviews.
+their interviews. Candidate responses omit internal interviewer and note fields.
 
-Response: `200`
+Response: `200` with `{ "success": true, "data": [ ... ] }`.
 
 ```json
 {
-  "interviews": [
-    {
-      "id": 31,
-      "applicationId": 18,
-      "scheduledAt": "2026-12-01T10:00:00Z",
-      "durationMinutes": 45,
-      "meetingUrl": "https://meet.example.test/...",
-      "status": "SCHEDULED",
-      "notes": null
-    }
-  ]
+  "success": true,
+  "data": []
 }
 ```
 
@@ -67,28 +58,32 @@ Request:
 ```json
 {
   "scheduledAt": "2026-12-01T10:00:00Z",
+  "interviewerId": 12,
   "durationMinutes": 45,
   "meetingUrl": "https://meet.example.test/...",
   "notes": "Technical interview"
 }
 ```
 
-`durationMinutes` must be a positive integer. The created interview has status
-`SCHEDULED`. Response: `201` with `{ "interview": { ... } }`.
+`interviewerId` must identify an HR user. `durationMinutes` must be an integer
+between 15 and 480. The schedule must be in the future and must not overlap another
+interview assigned to that interviewer. Scheduling an application in `SCREENING`
+advances it to `INTERVIEW`. Response: `201` with
+`{ "success": true, "data": { ... } }`.
 
 ### Reschedule an interview
 
-`PATCH /api/interviews/:id`
+`PATCH /api/interviews/:id/reschedule`
 
 Access: HR/Admin for the interview's company. Only scheduled interviews may be
 rescheduled.
 
 Request: the same scheduling fields as above. The resulting status is
-`RESCHEDULED`. Response: `200` with `{ "interview": { ... } }`.
+`RESCHEDULED`. Response: `200` with `{ "success": true, "data": { ... } }`.
 
 ### Cancel an interview
 
-`POST /api/interviews/:id/cancel`
+`PATCH /api/interviews/:id/cancel`
 
 Access: HR/Admin for the interview's company. Only scheduled or rescheduled
 interviews may be cancelled.
@@ -99,13 +94,14 @@ Request:
 { "reason": "Candidate requested a different time" }
 ```
 
-Response: `200` with `{ "interview": { "status": "CANCELLED" } }`.
+Response: `200` with `{ "success": true, "data": { ... } }`.
 
 ### Submit interview feedback
 
 `POST /api/interviews/:id/feedback`
 
-Access: HR/Admin for the interview's company.
+Access: HR/Admin for the interview's company. Candidates cannot read or submit
+internal panel feedback.
 
 Request:
 
@@ -117,7 +113,9 @@ Request:
 ```
 
 `rating` is optional and, when provided, is an integer from 1 through 5.
-Response: `201` with `{ "feedback": { ... } }`.
+Response: `201` with `{ "success": true, "data": { ... } }`.
+
+`GET /api/interviews/:id/feedback` lists feedback to HR/Admin only.
 
 ## Offers
 

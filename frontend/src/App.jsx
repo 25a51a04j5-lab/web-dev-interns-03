@@ -8,6 +8,7 @@ import HROffers from './pages/HROffers';
 import HRApplications from './pages/HRApplications';
 import HRJobs from './pages/HRJobs';
 import HRSearch from './pages/HRSearch';
+import InterviewWorkspace from './pages/InterviewWorkspace';
 import PublicJobs from './pages/PublicJobs';
 import AuthPage from './components/AuthPage';
 import './App.css';
@@ -18,6 +19,7 @@ const navigation = [
   { label: 'Applications', icon: '▣', roles: ['ADMIN', 'HR'] },
   { label: 'Candidates', icon: '♙', roles: ['ADMIN', 'HR'] },
   { label: 'Offers & Onboarding', icon: '✓', roles: ['ADMIN', 'HR'] },
+  { label: 'Interviews', icon: '◷', roles: ['ADMIN', 'HR', 'CANDIDATE'] },
   { label: 'My Offer', icon: '✓', roles: ['CANDIDATE'] },
   { label: 'Analytics', icon: '▥', roles: ['ADMIN', 'HR'] },
   { label: 'Public Jobs', icon: '⌕', roles: ['ADMIN', 'HR', 'CANDIDATE'] },
@@ -101,6 +103,7 @@ function PageContent({ page, user, onNavigate }) {
   if (page === 'Applications') return <HRApplications />;
   if (page === 'Candidates') return <HRSearch />;
   if (page === 'Offers & Onboarding') return <HROffers />;
+  if (page === 'Interviews') return <InterviewWorkspace user={user} />;
   if (page === 'My Offer') return <CandidateOffers />;
   if (page === 'Public Jobs') return <PublicJobs />;
   if (page === 'Candidate Portal') return <CandidatePortal />;
