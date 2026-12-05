@@ -88,14 +88,23 @@
 - [ ] Update company settings and manage staff as the company Admin.
 - [ ] Verify staff and activity history are scoped to the Admin's company and role.
 - [ ] Verify users see only their own notifications.
+- [ ] Confirm mock email notifications are visibly labeled as simulated and not emailed.
 
 ## 10. Analytics and Release
 
+- [ ] Review and merge outstanding approved Week 4 PRs; rerun checks on `main`.
+- [ ] Keep `main` runnable after merges.
 - [ ] Run backend tests.
 - [ ] Run frontend tests and production build.
-- [ ] Review analytics date ranges and company scoping.
+- [ ] Review analytics date ranges, job/status filters, company scoping, and metric tooltips.
+- [ ] Verify application trend, stage conversion, offer outcomes, and pipeline distribution.
+- [ ] Check analytics cards and charts at desktop and mobile widths.
 - [ ] Apply migrations 001, 002, and 003 to a clean MySQL database, then load the demo seed.
 - [ ] Verify database connection.
 - [ ] Verify seeded workflows through the frontend and API.
 - [ ] Build and start the Docker Compose stack; check API health and frontend routing.
 - [ ] Verify all protected routes and role boundaries against the permission matrix.
+- [ ] Follow the production deployment guide and record provider-specific limits/secrets setup.
+- [ ] Run the full register → apply → schedule interview → issue offer → accept offer → analytics journey.
+- [ ] Capture sanitized screenshots of the Candidate, HR, and Admin primary pages after deployment.
+- [ ] Confirm final report, technical presentation, and submission materials are complete.

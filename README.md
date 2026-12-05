@@ -15,6 +15,7 @@ include:
   application history
 - Private PDF resume uploads and protected resume access
 - Company-scoped hiring analytics and candidate search
+- Analytics job/status filters, historical stage-conversion chart, offer outcomes, and metric definitions
 - Interview scheduling, rescheduling, cancellation, and internal feedback
 - Offer creation and candidate acceptance or decline
 - Candidate onboarding checklists, in-app notifications, and an Admin-only activity history
@@ -152,14 +153,13 @@ npm run build
 ```
 
 The backend tests cover authentication, authorization, jobs, applications, resumes, interviews,
-offers, onboarding, company administration, analytics, notifications, and activity history. The
-frontend tests cover the corresponding workspaces and candidate navigation across interviews
-and onboarding. These automated tests do not replace a live browser-to-database smoke test.
+offers, onboarding, company administration, analytics, notifications, activity history, CORS,
+database TLS configuration, and initial-admin bootstrap. The frontend tests cover the
+corresponding workspaces and candidate navigation across interviews and onboarding. Automated
+tests do not replace a live browser-to-database smoke test.
 
-Latest local validation: 25 backend suites / 127 tests passed; 11 frontend test files / 42 tests
-passed; the frontend production build passed. Docker Compose configuration parsed successfully.
-Container image builds and a live database/browser smoke test remain unverified because Docker
-daemon access was unavailable in the validation environment.
+Latest validation results and remaining checks are recorded in [the final report](docs/final-report.md),
+[the QA checklist](docs/qa-checklist.md), and [the deployment guide](docs/deployment-guide.md).
 
 ## Project documentation
 
@@ -171,6 +171,9 @@ daemon access was unavailable in the validation environment.
 - [Validation specification](docs/validation-spec.md)
 - [Analytics KPI definitions](docs/analytics-kpis.md)
 - [Manual QA checklist](docs/qa-checklist.md)
+- [Deployment guide](docs/deployment-guide.md)
+- [Final project report](docs/final-report.md)
+- [Technical presentation](docs/technical-presentation.html)
 - [Backend authentication notes](docs/auth-README.md)
 
 ## Security and data handling

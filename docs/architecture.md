@@ -1,4 +1,4 @@
-# ATS Architecture and API Contract
+# Smart Recruitment ATS Architecture
 
 ## 1. Architecture overview
 
@@ -112,91 +112,14 @@ Expected status meanings:
 | `403` | Authenticated user lacks permission |
 | `404` | Resource does not exist or is not visible to the caller |
 | `409` | Duplicate or conflicting resource |
-| `422` | Valid shape but invalid business transition |
 | `500` | Unexpected server failure |
 
-## 4. Route map
+## 4. API route map
 
-### Health and authentication
-
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| `GET` | `/api/health` | Public | Check API availability |
-| `POST` | `/api/auth/register` | Public | Register a candidate |
-| `POST` | `/api/auth/login` | Public | Authenticate and receive a JWT |
-| `GET` | `/api/auth/me` | Authenticated | Return the current user |
-| `POST` | `/api/auth/users` | Admin | Create an HR or Admin account |
-| `GET` | `/api/auth/users` | Admin | List users |
-| `PATCH` | `/api/auth/users/:id` | Admin | Change staff role or active state |
-
-### Companies
-
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| `GET` | `/api/company` | Admin | Read company settings |
-| `PATCH` | `/api/company` | Admin | Update company settings |
-
-### Jobs
-
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| `GET` | `/api/jobs` | Public | List published jobs |
-| `GET` | `/api/jobs/:id` | Public or staff | Read a visible job |
-| `POST` | `/api/jobs` | Admin, HR | Create a job draft |
-| `PATCH` | `/api/jobs/:id` | Admin, HR | Edit a job |
-| `POST` | `/api/jobs/:id/status` | Admin, HR | Perform a permitted job status transition |
-
-### Candidate profiles and applications
-
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| `GET` | `/api/candidates/me` | Candidate | Read own profile |
-| `PATCH` | `/api/candidates/me` | Candidate | Update own profile |
-| `POST` | `/api/jobs/:jobId/applications` | Candidate | Submit an application |
-| `GET` | `/api/applications` | Admin, HR | Search and list applications |
-| `GET` | `/api/applications/:id` | Owner, Admin, HR | Read an application |
-| `PATCH` | `/api/applications/:id/stage` | Admin, HR | Move an application stage |
-| `GET` | `/api/applications/:id/history` | Admin, HR, owner | Read visible stage history |
-
-### Resumes
-
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| `POST` | `/api/candidates/me/resume` | Candidate | Upload or replace own resume |
-| `GET` | `/api/candidates/me/resume` | Candidate | Download own resume |
-| `GET` | `/api/applications/:id/resume` | Admin, HR | Download an application resume |
-
-### Interviews
-
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| `POST` | `/api/applications/:id/interviews` | Admin, HR | Schedule an interview |
-| `GET` | `/api/interviews` | Admin, HR | List interviews |
-| `GET` | `/api/interviews/me` | Candidate | List own interviews |
-| `PATCH` | `/api/interviews/:id` | Admin, HR | Reschedule or cancel |
-| `POST` | `/api/interviews/:id/feedback` | Admin, HR | Submit feedback |
-
-### Offers and onboarding
-
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| `POST` | `/api/applications/:id/offers` | Admin, HR | Issue an offer |
-| `GET` | `/api/offers/me` | Candidate | List own offers |
-| `PATCH` | `/api/offers/:id/response` | Candidate owner | Accept or decline an offer |
-| `GET` | `/api/applications/:id/onboarding` | Admin, HR, candidate owner | Read onboarding tasks |
-| `POST` | `/api/applications/:id/onboarding/tasks` | Admin, HR | Add an onboarding task |
-| `PATCH` | `/api/onboarding/tasks/:id` | Admin, HR, candidate owner | Update task status |
-
-### Analytics and activity
-
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| `GET` | `/api/analytics/overview` | Admin, HR | Summary hiring metrics |
-| `GET` | `/api/analytics/pipeline` | Admin, HR | Stage counts and conversion |
-| `GET` | `/api/activity` | Admin | Search system activity |
-
-The route map is the target contract. A route should not be exposed until its validation,
-authorization, service, repository, and tests are implemented.
+The implemented route inventory, permissions, request shapes, and response examples are
+maintained in [api-contract.md](./api-contract.md). Update that contract when routes or
+workflow behavior change; do not copy endpoint planning tables into this architecture
+overview.
 
 ## 5. Main data flows
 
@@ -279,7 +202,7 @@ candidate's response; corrections must be recorded as an auditable action.
 
 ## 7. Database and storage boundaries
 
-The initial relational model should include:
+The relational model includes:
 
 ```text
 users
@@ -297,6 +220,12 @@ activity_logs
 notification_events
 ```
 
-Foreign keys, unique constraints, status checks, and timestamps belong in the database as
-well as in application validation. The database design and migrations will be delivered in a
-separate implementation part.
+Foreign keys, unique constraints, status fields, and timestamps are defined in the checked-in
+migrations. `database/migrations/001_initial_schema.sql` defines the base model;
+`002_week3_workflows.sql` adds the workflow fields and indexes; and
+`003_workflow_foreign_key_types.sql` aligns the workflow actor foreign keys with the user IDs.
+
+The local demo deployment uses Docker Compose with a MySQL volume, an API container, private
+resume storage, and an Nginx frontend reverse proxy. Separate static/API hosting uses the API's
+exact-origin `FRONTEND_ORIGINS` allow-list and can configure verified MySQL TLS with
+`DATABASE_SSL_CA`; see [deployment-guide.md](./deployment-guide.md).
