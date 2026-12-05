@@ -125,54 +125,51 @@ Offer statuses are `DRAFT`, `ISSUED`, `ACCEPTED`, and `DECLINED`. `ACCEPTED` and
 `DECLINED` are terminal. An offer may be issued only once from `DRAFT`; only its
 owning Candidate may respond to an issued offer.
 
-### Get an application's offer
+### List offers for an application
 
-`GET /api/applications/:applicationId/offer`
+`GET /api/applications/:applicationId/offers`
 
 Access: HR/Admin for applications in their company; the owning Candidate may view
-the offer after it is issued. Draft offers are hidden from Candidates.
+only offers whose status is `ISSUED`, `ACCEPTED`, or `DECLINED`.
 
-Response: `200` with `{ "offer": { ... } }`. Response fields include the offer ID,
-application ID, template name, status, issued/response timestamps, and generated
-letter preview when available.
+Response: `200` with `{ "success": true, "data": [ ... ] }`. Offer records use
+database field names, including `application_id`, `salary_currency`, `start_date`,
+`expiry_date`, `template_snapshot`, `issued_at`, and `responded_at`.
 
-### Draft an offer
+### Create an offer draft
 
-`PUT /api/applications/:applicationId/offer`
+`POST /api/applications/:applicationId/offers`
 
-Access: HR/Admin for applications in their company.
+Access: HR/Admin for applications in their company. The application must be in
+`SELECTED` stage and may have only one offer.
 
 Request:
 
 ```json
 {
-  "templateName": "standard",
-  "terms": {
-    "position": "Software Engineer",
-    "compensation": "As agreed",
-    "startDate": "2027-01-15",
-    "expiresAt": "2027-01-05"
-  }
+  "salary": 50000,
+  "currency": "INR",
+  "joiningDate": "2027-01-15",
+  "expiresAt": "2027-01-05"
 }
 ```
 
-Saving a draft does not expose it to the Candidate. Response: `200` with
-`{ "offer": { ... }, "preview": "..." }`. Offer terms and generated document
-storage must remain server-controlled; clients must not submit a storage key.
+The server derives company, job, and candidate details from the application and
+stores them in `template_snapshot`. Response: `201` with
+`{ "success": true, "data": { ... } }`.
 
 ### Issue a drafted offer
 
-`POST /api/applications/:applicationId/offer/issue`
+`PATCH /api/offers/:id/issue`
 
-Access: HR/Admin for applications in their company.
-
-The server generates and stores the letter, changes the offer to `ISSUED`, records
-the issuer and issue time, and queues an offer notification. Response: `200` with
-`{ "offer": { ... } }`.
+Access: HR/Admin for the offer's company. The application must still be in
+`SELECTED` stage. A successful issue changes the offer to `ISSUED` and the
+application to `OFFERED`. Response: `200` with
+`{ "success": true, "data": { ... } }`.
 
 ### Accept or decline an offer
 
-`POST /api/offers/:id/respond`
+`PATCH /api/offers/:id/respond`
 
 Access: the Candidate who owns the associated application.
 
@@ -180,14 +177,15 @@ Request:
 
 ```json
 {
-  "decision": "ACCEPTED",
+  "status": "ACCEPTED",
   "responseNote": "Thank you. I accept the offer."
 }
 ```
 
-`decision` must be `ACCEPTED` or `DECLINED`. A response is allowed only while the
-offer is `ISSUED` and can be submitted once. Response: `200` with
-`{ "offer": { ... } }`.
+`status` must be `ACCEPTED` or `DECLINED`. `responseNote` is optional and limited
+to 2000 characters. A response is allowed only while the offer is `ISSUED` and can
+be submitted once. Response: `200` with
+`{ "success": true, "data": { ... } }`.
 
 ## Notifications
 

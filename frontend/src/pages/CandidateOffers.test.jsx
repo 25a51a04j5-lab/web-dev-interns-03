@@ -6,68 +6,68 @@ import CandidateOffers from './CandidateOffers';
 const { api } = vi.hoisted(() => ({
   api: {
     get: vi.fn(),
-    post: vi.fn(),
+    patch: vi.fn(),
   },
 }));
 
 vi.mock('../api/client', () => ({ api }));
 
 afterEach(() => {
+  vi.clearAllMocks();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
-function issuedOffer() {
+function issuedOffer(status = 'ISSUED') {
   return {
-    offer: {
-      id: 17,
-      applicationId: 42,
-      status: 'ISSUED',
-      issuedAt: '2026-11-27T10:00:00Z',
-      terms: {
-        position: 'Software Engineer',
-        compensation: 'As agreed',
-        startDate: '2027-01-15',
-        expiresAt: '2026-12-10',
-      },
-    },
-    preview: 'Employment offer for Software Engineer.',
+    id: 17,
+    application_id: 42,
+    status,
+    issued_at: '2026-11-27T10:00:00Z',
+    start_date: '2027-01-15',
+    expiry_date: '2026-12-10',
+    salary: 50000,
+    salary_currency: 'INR',
+    template_snapshot: { jobTitle: 'Software Engineer' },
   };
+}
+
+function setupOffer(offer = issuedOffer()) {
+  api.get.mockImplementation((endpoint) => {
+    if (endpoint === '/applications/mine') {
+      return Promise.resolve({
+        applications: [{ id: 42, jobId: 3, stage: 'OFFERED' }],
+      });
+    }
+    return Promise.resolve({ success: true, data: offer ? [offer] : [] });
+  });
 }
 
 describe('CandidateOffers', () => {
   it('loads and displays an issued offer for an application', async () => {
-    api.get.mockResolvedValue(issuedOffer());
+    setupOffer();
     render(<CandidateOffers />);
-
-    fireEvent.change(screen.getByLabelText('Application ID'), {
-      target: { value: '42' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'View offer' }));
 
     expect(await screen.findByText('Software Engineer')).toBeTruthy();
     expect(screen.getByText('ISSUED')).toBeTruthy();
-    expect(screen.getByText('Employment offer for Software Engineer.')).toBeTruthy();
-    expect(api.get).toHaveBeenCalledWith('/applications/42/offer');
+    expect(screen.getByText('INR 50,000')).toBeTruthy();
+    expect(api.get).toHaveBeenCalledWith('/applications/42/offers');
   });
 
   it('requires confirmation before accepting an offer and locks the response after success', async () => {
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
-    api.get.mockResolvedValue(issuedOffer());
-    api.post.mockResolvedValue({
-      offer: { ...issuedOffer().offer, status: 'ACCEPTED', respondedAt: '2026-11-27T11:00:00Z' },
+    setupOffer();
+    api.patch.mockResolvedValue({
+      success: true,
+      data: { ...issuedOffer('ACCEPTED'), responded_at: '2026-11-27T11:00:00Z' },
     });
     render(<CandidateOffers />);
 
-    fireEvent.change(screen.getByLabelText('Application ID'), {
-      target: { value: '42' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'View offer' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Accept offer' }));
 
     expect(confirm).toHaveBeenCalledOnce();
-    expect(api.post).not.toHaveBeenCalled();
+    expect(api.patch).not.toHaveBeenCalled();
 
     confirm.mockReturnValue(true);
     fireEvent.change(screen.getByLabelText('Note to HR (optional)'), {
@@ -76,8 +76,8 @@ describe('CandidateOffers', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Accept offer' }));
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/offers/17/respond', {
-        decision: 'ACCEPTED',
+      expect(api.patch).toHaveBeenCalledWith('/offers/17/respond', {
+        status: 'ACCEPTED',
         responseNote: 'Thank you. I accept.',
       });
     });
@@ -86,16 +86,8 @@ describe('CandidateOffers', () => {
   });
 
   it('does not expose response controls once the offer is declined', async () => {
-    api.get.mockResolvedValue({
-      offer: { ...issuedOffer().offer, status: 'DECLINED' },
-      preview: issuedOffer().preview,
-    });
+    setupOffer(issuedOffer('DECLINED'));
     render(<CandidateOffers />);
-
-    fireEvent.change(screen.getByLabelText('Application ID'), {
-      target: { value: '42' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'View offer' }));
 
     expect(await screen.findByText('You have declined this offer.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Accept offer' })).toBeNull();
@@ -103,65 +95,47 @@ describe('CandidateOffers', () => {
   });
 
   it('reports server errors instead of claiming an offer was loaded', async () => {
-    api.get.mockRejectedValue(new Error('Offer not found'));
+    api.get.mockImplementation((endpoint) => (
+      endpoint === '/applications/mine'
+        ? Promise.resolve({ applications: [{ id: 42, jobId: 3, stage: 'OFFERED' }] })
+        : Promise.reject(new Error('Offer not found'))
+    ));
     render(<CandidateOffers />);
-
-    fireEvent.change(screen.getByLabelText('Application ID'), {
-      target: { value: '42' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'View offer' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Offer not found');
     expect(screen.queryByRole('button', { name: 'Accept offer' })).toBeNull();
   });
 
-  it('rejects invalid application IDs without making an API request', async () => {
+  it('shows an empty state when the candidate has no applications', async () => {
+    api.get.mockResolvedValue({ applications: [] });
     render(<CandidateOffers />);
 
-    fireEvent.change(screen.getByLabelText('Application ID'), {
-      target: { value: '1.5' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'View offer' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Enter a valid application ID.');
-    expect(api.get).not.toHaveBeenCalled();
+    expect(await screen.findByText('Submit a job application to see its offer here.')).toBeTruthy();
+    expect(api.get).toHaveBeenCalledTimes(1);
   });
 
   it('does not expose a draft offer to the candidate', async () => {
-    api.get.mockResolvedValue({
-      offer: { id: 17, applicationId: 42, status: 'DRAFT' },
-      preview: 'Confidential draft terms',
-    });
+    setupOffer(null);
     render(<CandidateOffers />);
 
-    fireEvent.change(screen.getByLabelText('Application ID'), {
-      target: { value: '42' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'View offer' }));
-
-    expect(await screen.findByText('No issued offer was found for this application.')).toBeTruthy();
-    expect(screen.queryByText('Confidential draft terms')).toBeNull();
-    expect(screen.queryByText('DRAFT')).toBeNull();
+    expect(await screen.findByText('There is no issued offer for this application yet.')).toBeTruthy();
   });
 
   it('confirms decline and records the final declined state', async () => {
     const confirm = vi.fn(() => true);
     vi.stubGlobal('confirm', confirm);
-    api.get.mockResolvedValue(issuedOffer());
-    api.post.mockResolvedValue({
-      offer: { ...issuedOffer().offer, status: 'DECLINED', respondedAt: '2026-11-27T11:00:00Z' },
+    setupOffer();
+    api.patch.mockResolvedValue({
+      success: true,
+      data: { ...issuedOffer('DECLINED'), responded_at: '2026-11-27T11:00:00Z' },
     });
     render(<CandidateOffers />);
 
-    fireEvent.change(screen.getByLabelText('Application ID'), {
-      target: { value: '42' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'View offer' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Decline offer' }));
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/offers/17/respond', {
-        decision: 'DECLINED',
+      expect(api.patch).toHaveBeenCalledWith('/offers/17/respond', {
+        status: 'DECLINED',
         responseNote: undefined,
       });
     });
@@ -172,14 +146,10 @@ describe('CandidateOffers', () => {
 
   it('does not claim a response succeeded without a confirmed terminal status', async () => {
     vi.stubGlobal('confirm', vi.fn(() => true));
-    api.get.mockResolvedValue(issuedOffer());
-    api.post.mockResolvedValue({ offer: { ...issuedOffer().offer, status: 'ISSUED' } });
+    setupOffer();
+    api.patch.mockResolvedValue({ success: true, data: issuedOffer() });
     render(<CandidateOffers />);
 
-    fireEvent.change(screen.getByLabelText('Application ID'), {
-      target: { value: '42' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'View offer' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Accept offer' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(

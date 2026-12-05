@@ -43,7 +43,7 @@ async function list(req, res, next) {
 async function respond(req, res, next) {
   try {
     const offer = await service.respondToOffer(
-      Number(req.params.id), req.body.status, req.user
+      Number(req.params.id), req.body.status, req.user, req.body.responseNote
     );
     res.json({ success: true, data: offer });
   } catch (error) {
