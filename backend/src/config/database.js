@@ -13,7 +13,7 @@ function getPool() {
   }
 
   if (!pool) {
-    pool = mysql.createPool(env.databaseUrl || {
+    const options = env.databaseUrl || {
       host: env.databaseHost,
       port: env.databasePort,
       database: env.databaseName,
@@ -21,7 +21,19 @@ function getPool() {
       password: env.databasePassword,
       waitForConnections: true,
       connectionLimit: 10,
-    });
+    };
+
+    if (env.databaseSslCa) {
+      if (typeof options === 'string') {
+        throw new Error('Use DATABASE_HOST settings with DATABASE_SSL_CA for verified MySQL TLS');
+      }
+      options.ssl = {
+        ca: env.databaseSslCa.replace(/\\n/g, '\n'),
+        rejectUnauthorized: true,
+      };
+    }
+
+    pool = mysql.createPool(options);
   }
 
   return pool;

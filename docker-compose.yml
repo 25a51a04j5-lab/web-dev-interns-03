@@ -32,6 +32,8 @@ services:
       DATABASE_NAME: ats
       DATABASE_USER: ats_app
       DATABASE_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      DATABASE_SSL_CA: ${DATABASE_SSL_CA:-}
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       UPLOAD_DIRECTORY: /app/uploads/resumes
       SMTP_HOST: ${SMTP_HOST:-}

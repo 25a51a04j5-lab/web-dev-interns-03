@@ -3,6 +3,7 @@
 // (see docs/auth-README.md) and keep the error handlers LAST.
 
 const express = require('express');
+const cors = require('./middleware/cors');
 
 const authRoutes = require('./routes/authRoutes');
 const protectedRoutes = require('./routes/protectedRoutes');
@@ -22,6 +23,7 @@ const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
+app.use(cors);
 app.use(express.json({ limit: '100kb' }));
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
