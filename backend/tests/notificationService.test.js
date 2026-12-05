@@ -1,6 +1,7 @@
 jest.mock('../src/repositories/notificationRepository', () => ({
   create: jest.fn(),
   updateAttempt: jest.fn(),
+  list: jest.fn(),
 }));
 
 jest.mock('../src/repositories/userRepository', () => ({
@@ -14,7 +15,7 @@ jest.mock('nodemailer', () => ({
 const nodemailer = require('nodemailer');
 const notificationRepository = require('../src/repositories/notificationRepository');
 const userRepository = require('../src/repositories/userRepository');
-const { notify } = require('../src/services/notificationService');
+const { notify, listForUser } = require('../src/services/notificationService');
 
 describe('Notification service', () => {
   const originalEnv = { ...process.env };
@@ -107,5 +108,12 @@ describe('Notification service', () => {
   test('rejects unsupported notification events', async () => {
     await expect(notify('UNKNOWN_EVENT', { recipientId: 3 }))
       .rejects.toThrow('Unsupported notification event');
+  });
+
+  test('lists notification events only for the authenticated recipient', async () => {
+    notificationRepository.list.mockResolvedValue([{ id: 8, recipient_id: 3 }]);
+    await expect(listForUser({ id: 3 }))
+      .resolves.toEqual([{ id: 8, recipient_id: 3 }]);
+    expect(notificationRepository.list).toHaveBeenCalledWith({ recipientId: 3 });
   });
 });

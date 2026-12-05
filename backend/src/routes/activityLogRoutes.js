@@ -1,13 +1,13 @@
 const express = require('express');
 const router = express.Router();
 const authenticate = require('../middleware/authenticate');
-const { requireRole } = require('../middleware/requireRole');
+const { requirePermission } = require('../middleware/requireRole');
 const activityLogController = require('../controllers/activityLogController');
 
 router.get(
   '/',
   authenticate,
-  requireRole('ADMIN', 'HR'),
+  requirePermission('system:activity-log'),
   activityLogController.getActivityLogs
 );
 

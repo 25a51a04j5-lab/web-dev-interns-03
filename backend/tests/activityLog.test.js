@@ -38,13 +38,13 @@ describe('Activity Log authorization', () => {
     expect(response.status).toBe(403);
   });
 
-  test('HR can access activity logs', async () => {
+  test('HR cannot access system activity logs', async () => {
     await createUser('HR', 'activityhr@example.com');
     const token = await getToken('activityhr@example.com');
     const response = await request(app)
       .get('/api/activity-logs')
       .set('Authorization', `Bearer ${token}`);
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(403);
   });
 
   test('Admin can access activity logs', async () => {

@@ -65,6 +65,8 @@ describe('authenticated workspace', () => {
     expect(api.get).toHaveBeenCalledWith('/auth/me');
     expect(screen.getByRole('button', { name: /Candidate Portal/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Public Jobs/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Notifications/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Activity History/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Analytics/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Jobs/ })).not.toBeInTheDocument();
   });

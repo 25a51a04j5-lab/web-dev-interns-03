@@ -69,6 +69,26 @@ Access: Administrator for staff accounts in their company. The request is
 `{ "isActive": true }` or `{ "isActive": false }`. Administrators cannot
 deactivate themselves or modify another company's staff.
 
+## Notifications and activity history
+
+### List my workflow notifications
+
+`GET /api/notifications/mine`
+
+Access: any authenticated user. The server filters by the authenticated user ID;
+clients cannot request notifications for another recipient.
+
+Response: `{ "success": true, "count": 1, "data": [ ... ] }`. The payload includes
+the workflow message and delivery mode/status. Notification events are in-app
+records; SMTP is optional and is not required for the workspace timeline.
+
+### List system activity history
+
+`GET /api/activity-logs?limit=200`
+
+Access: Administrator only. The optional limit is capped by the server, and the
+response includes action, actor, entity, metadata, and timestamp.
+
 ## Onboarding
 
 Onboarding tasks become available after an offer is accepted. Task responses use
