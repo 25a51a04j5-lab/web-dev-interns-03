@@ -29,6 +29,50 @@ clients cannot request another candidate's applications.
 
 Response: `200` with `{ "applications": [ ... ] }`.
 
+## Onboarding
+
+Onboarding tasks become available after an offer is accepted. Task responses use
+`{ "success": true, "data": [ ... ] }` for lists and
+`{ "success": true, "data": { ... } }` for a single task.
+
+### List tasks for an application
+
+`GET /api/applications/:applicationId/onboarding-tasks`
+
+Access: HR/Admin for applications in their company; the owning Candidate may view
+their own tasks.
+
+### Assign a task
+
+`POST /api/applications/:applicationId/onboarding-tasks`
+
+Access: HR/Admin for an application with an accepted offer.
+
+```json
+{
+  "title": "Verify identity",
+  "description": "Upload identification documents.",
+  "dueAt": "2027-01-20T23:59:59Z"
+}
+```
+
+`title` is required (2-180 characters); `description` is optional (up to 5000
+characters) and `dueAt` is an optional valid timestamp. Response: `201`.
+
+### Update an incomplete task
+
+`PATCH /api/onboarding-tasks/:id`
+
+Access: HR/Admin for the task's company. Completed tasks cannot be edited.
+Request fields match task assignment. Response: `200`.
+
+### Complete a task
+
+`PATCH /api/onboarding-tasks/:id/complete`
+
+Access: the Candidate who owns the associated application. Completion is recorded
+once with the acting candidate and timestamp. Response: `200`.
+
 ## Interviews
 
 ### List interviews for an application

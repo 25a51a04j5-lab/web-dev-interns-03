@@ -9,6 +9,7 @@ import HRApplications from './pages/HRApplications';
 import HRJobs from './pages/HRJobs';
 import HRSearch from './pages/HRSearch';
 import InterviewWorkspace from './pages/InterviewWorkspace';
+import OnboardingWorkspace from './pages/OnboardingWorkspace';
 import PublicJobs from './pages/PublicJobs';
 import AuthPage from './components/AuthPage';
 import './App.css';
@@ -18,7 +19,9 @@ const navigation = [
   { label: 'Jobs', icon: '▤', roles: ['ADMIN', 'HR'] },
   { label: 'Applications', icon: '▣', roles: ['ADMIN', 'HR'] },
   { label: 'Candidates', icon: '♙', roles: ['ADMIN', 'HR'] },
-  { label: 'Offers & Onboarding', icon: '✓', roles: ['ADMIN', 'HR'] },
+  { label: 'Offers', icon: '✓', roles: ['ADMIN', 'HR'] },
+  { label: 'Onboarding', icon: '▣', roles: ['ADMIN', 'HR'] },
+  { label: 'My Onboarding', icon: '▣', roles: ['CANDIDATE'] },
   { label: 'Interviews', icon: '◷', roles: ['ADMIN', 'HR', 'CANDIDATE'] },
   { label: 'My Offer', icon: '✓', roles: ['CANDIDATE'] },
   { label: 'Analytics', icon: '▥', roles: ['ADMIN', 'HR'] },
@@ -102,7 +105,8 @@ function PageContent({ page, user, onNavigate }) {
   if (page === 'Jobs') return <HRJobs />;
   if (page === 'Applications') return <HRApplications />;
   if (page === 'Candidates') return <HRSearch />;
-  if (page === 'Offers & Onboarding') return <HROffers />;
+  if (page === 'Offers') return <HROffers />;
+  if (page === 'Onboarding' || page === 'My Onboarding') return <OnboardingWorkspace user={user} />;
   if (page === 'Interviews') return <InterviewWorkspace user={user} />;
   if (page === 'My Offer') return <CandidateOffers />;
   if (page === 'Public Jobs') return <PublicJobs />;
