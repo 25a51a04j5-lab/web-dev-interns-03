@@ -7,6 +7,7 @@ const router = express.Router();
 
 router.post('/jobs/:jobId/applications', authenticate, requirePermission('application:submit'), controller.submit);
 router.get('/applications', authenticate, requirePermission('application:view-all'), controller.list);
+router.get('/applications/mine', authenticate, requirePermission('application:view-own'), controller.listOwn);
 router.get('/applications/:id', authenticate, controller.get);
 router.patch(
   '/applications/:id/stage',

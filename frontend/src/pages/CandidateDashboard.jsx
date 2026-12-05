@@ -15,7 +15,7 @@ function CandidateDashboard() {
     try {
       setLoading(true);
       setError('');
-      const data = await api.get('/applications');
+      const data = await api.get('/applications/mine');
       setApplications(data.applications || []);
     } catch (err) {
       setError(err.message || 'Unable to load your applications.');

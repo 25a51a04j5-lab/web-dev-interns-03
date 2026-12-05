@@ -23,6 +23,10 @@ const list = wrap(async (req, res) => {
   res.json({ applications: await applicationRepository.list({ companyId }) });
 });
 
+const listOwn = wrap(async (req, res) => {
+  res.json({ applications: await applicationRepository.list({ candidateId: req.user.id }) });
+});
+
 const get = wrap(async (req, res) => {
   const application = await applicationService.getVisible(validateId(req.params.id), req.user);
   res.json({ application });
@@ -42,4 +46,4 @@ const history = wrap(async (req, res) => {
   res.json({ history: entries });
 });
 
-module.exports = { changeStage, get, history, list, submit };
+module.exports = { changeStage, get, history, list, listOwn, submit };

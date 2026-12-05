@@ -18,6 +18,17 @@ in [api-contract-week2.md](./api-contract-week2.md).
   authenticated but unauthorized requests return `403`; inaccessible records
   return `404`; invalid lifecycle changes return `409`.
 
+## Candidate applications
+
+### List the authenticated candidate's applications
+
+`GET /api/applications/mine`
+
+Access: Candidate only. The candidate ID is taken from the authenticated session;
+clients cannot request another candidate's applications.
+
+Response: `200` with `{ "applications": [ ... ] }`.
+
 ## Interviews
 
 ### List interviews for an application

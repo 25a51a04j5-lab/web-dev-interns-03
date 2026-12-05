@@ -58,6 +58,12 @@ describe('applications and candidate pipeline', () => {
       .set('Authorization', `Bearer ${candidate.token}`);
     expect(own.status).toBe(200);
     expect(own.body.application.candidateId).toBe(candidate.id);
+    const mine = await request(app)
+      .get('/api/applications/mine')
+      .set('Authorization', `Bearer ${candidate.token}`);
+    expect(mine.status).toBe(200);
+    expect(mine.body.applications).toHaveLength(1);
+    expect(mine.body.applications[0].candidateId).toBe(candidate.id);
   });
 
   test('candidate cannot submit twice or view another candidate application', async () => {
@@ -123,5 +129,9 @@ describe('applications and candidate pipeline', () => {
       .get('/api/applications')
       .set('Authorization', `Bearer ${candidate.token}`);
     expect(list.status).toBe(403);
+    const ownList = await request(app)
+      .get('/api/applications/mine')
+      .set('Authorization', `Bearer ${candidate.token}`);
+    expect(ownList.status).toBe(200);
   });
 });
