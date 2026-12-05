@@ -57,6 +57,9 @@ the system overview and implemented route contract.
 - Interview responses omit internal details from Candidate views. Feedback, activity
   history, and staff administration have role restrictions.
 - Resume files are private, type/size checked, and streamed through authenticated routes.
+- Resume files currently use the API host's local filesystem. A durable hosted setup
+  must attach persistent storage or implement object storage; an ephemeral service
+  filesystem can lose uploaded files during restarts or deploys.
 - API origins are allow-listed through `FRONTEND_ORIGINS`; managed MySQL can verify a
   configured CA through `DATABASE_SSL_CA`.
 - Secrets and production seed data must not be committed or exposed. The demo seed
@@ -86,19 +89,23 @@ The repository contains:
 - A one-time bootstrap script that refuses to initialize a database containing users or
   companies and hashes the administrator password.
 
-No hosting account, production database, or public deployment is attached to the project.
-Free-tier policies and network allow-lists must be confirmed at deployment time. Free
-compute may sleep while idle; it is appropriate for a demo, not a production availability
-commitment.
+Render + Oracle MySQL HeatWave has been selected as the target, but no hosting account,
+production database, or public deployment is attached to the project. Free-tier
+policies, resume persistence, and network allow-lists must be confirmed before
+deployment. Render free compute may sleep while idle; it is appropriate for a demo,
+not a production availability commitment.
 
 ## Remaining release work
 
 1. Review and resolve the outstanding [Week 4 backend PR #33](https://github.com/25a51a04j5-lab/web-dev-interns-03/pull/33)
    before declaring all shared work merged.
-2. Select hosting providers and configure their environment/secrets and network rules.
+2. Provision provider accounts and decide between a paid Render persistent disk or an
+   object-storage implementation; configure environment/secrets and narrow database
+   network rules without sharing secrets in chat or source control.
 3. Apply migrations to a fresh managed database, bootstrap the first Admin, and verify
    startup and CORS.
-4. Run the complete multi-role workflow against the deployment.
+4. Run the complete multi-role workflow against the deployment, including resume upload
+   persistence across a redeploy.
 5. Capture sanitized Candidate, HR, and Admin screenshots and attach final submission
    materials.
 

@@ -105,6 +105,8 @@
 - [ ] Build and start the Docker Compose stack; check API health and frontend routing.
 - [ ] Verify all protected routes and role boundaries against the permission matrix.
 - [ ] Follow the production deployment guide and record provider-specific limits/secrets setup.
+- [ ] Confirm uploaded resumes survive an API restart/redeploy; use a persistent disk or object storage.
+- [ ] Restrict the managed MySQL ingress to the selected API egress addresses and require verified TLS.
 - [ ] Run the full register → apply → schedule interview → issue offer → accept offer → analytics journey.
 - [ ] Capture sanitized screenshots of the Candidate, HR, and Admin primary pages after deployment.
 - [ ] Confirm final report, technical presentation, and submission materials are complete.

@@ -1,9 +1,9 @@
 # Project 1 deployment guide
 
-This is a provider-neutral production checklist with a concrete Render + managed
-MySQL example. The application has not been deployed using these steps. Free-tier
-availability, outbound IP rules, and account requirements vary; confirm the
-provider's current terms before creating resources.
+This guide is tailored to the selected Render frontend/API + Oracle MySQL HeatWave
+path. No provider resources have been created yet. Free-tier availability, outbound
+IP rules, and account requirements vary; confirm current terms before creating
+resources.
 
 ## Suggested demo topology
 
@@ -23,19 +23,41 @@ Render's free web services sleep after 15 minutes without traffic and can take
 about a minute to wake. This is suitable for a demonstration, not production
 availability. See the [Render free plan documentation](https://render.com/docs/free).
 
+### Important persistence and networking constraints
+
+- The API stores uploaded resumes on its local filesystem. Render filesystems are
+  ephemeral unless a persistent disk is attached. Persistent disks require a paid
+  web service, preserve only files under the mount path, and prevent scaling that
+  service to multiple instances. For this implementation, mount a disk at
+  `/var/data`, set `UPLOAD_DIRECTORY=/var/data/resumes`, and keep the API at one
+  instance. Without that disk, uploaded resumes can disappear after a restart or
+  deploy. See [Render disk limitations](https://render.com/docs/disks).
+- Render's default outbound IP ranges are shared by services in a region. Oracle
+  recommends restricting public database access to a single IP or small range.
+  Prefer a Render dedicated outbound IP set and allow only those exact addresses
+  to reach MySQL port 3306 in the Oracle VCN rules; dedicated IPs have an
+  additional cost and must be in the API service's region. Do not allow
+  `0.0.0.0/0`. If using shared Render egress ranges for a temporary demo, review
+  the full current range list and understand that this is a broader trust boundary.
+  See [Render outbound IPs](https://render.com/docs/outbound-ip-addresses),
+  [Render dedicated IPs](https://render.com/docs/dedicated-ips), and
+  [Oracle MySQL security best practices](https://docs.oracle.com/en-us/iaas/mysql-database/doc/security-best-practices.html).
+
 ## 1. Create a managed MySQL database
 
-1. Choose a MySQL 8 provider and create an isolated database and application user.
-   Oracle MySQL HeatWave documents an Always Free DB system in the tenancy's home
-   region; confirm regional availability, connectivity, quotas, and account
-   requirements in its [Always Free setup guide](https://docs.oracle.com/en-us/iaas/mysql-database/doc/creating-always-free-db-system.html).
-2. Require TLS for database connections. Download the provider CA certificate from
-   its official console/docs and configure the provider firewall/network to permit
-   only the API service's egress addresses or a private connection.
-3. Keep the CA certificate private. Supply its PEM contents as `DATABASE_SSL_CA`
+1. Create an Oracle MySQL HeatWave DB system in the closest practical region to the
+   Render service. Oracle documents an Always Free DB system, but availability,
+   quotas, home-region restrictions, and account requirements must be confirmed in
+   its [Always Free setup guide](https://docs.oracle.com/en-us/iaas/mysql-database/doc/creating-always-free-db-system.html).
+2. Create an isolated application database and user. Configure the Oracle VCN
+   ingress rules to permit only the selected Render egress addresses on TCP port
+   3306. Do not expose MySQL broadly to the public internet.
+3. Require TLS for database connections and download the provider CA certificate
+   from its official console/docs.
+4. Keep the CA certificate private. Supply its PEM contents as `DATABASE_SSL_CA`
    to the API service; this project enables certificate verification when that
    variable is configured. Do not set `rejectUnauthorized` to `false`.
-4. Apply the schema to an empty database, in order:
+5. Apply the schema to an empty database, in order:
 
    ```bash
    mysql --host="$DATABASE_HOST" --port="$DATABASE_PORT" \
@@ -54,9 +76,9 @@ availability. See the [Render free plan documentation](https://render.com/docs/f
 
    Use the provider's recommended TLS options if its CA or client requires a
    different connection command. Never place passwords directly in shell history.
-5. Do **not** load `database/seed/001_demo_seed.sql` into a public production
+6. Do **not** load `database/seed/001_demo_seed.sql` into a public production
    database. It contains fixed demo users and is intended only for local demos.
-6. Configure the API's host-based database variables:
+7. Configure the API's host-based database variables:
    `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`,
    `DATABASE_PASSWORD`, and `DATABASE_SSL_CA`. Leave `DATABASE_URL` blank when
    using `DATABASE_SSL_CA`; this repository intentionally rejects a URL+CA
@@ -95,6 +117,8 @@ For a Render Node web service:
    - `JWT_SECRET`: generate a long random secret; the API refuses the development fallback in production.
    - `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER`,
      `DATABASE_PASSWORD`, and `DATABASE_SSL_CA`
+   - `UPLOAD_DIRECTORY=/var/data/resumes` after attaching a persistent disk mounted
+     at `/var/data`; otherwise resume files are not durable across restarts/deploys.
    - `FRONTEND_ORIGINS`: leave empty until the static site's exact HTTPS origin is known.
    - Optional SMTP settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`,
      `SMTP_FROM`, and `SMTP_SECURE`
@@ -146,8 +170,9 @@ or smoke-tested deployment.
 
 ## Current deployment status
 
-The repository includes Docker Compose for a local demo, CORS allow-list support,
-verified MySQL CA configuration, and the initial-admin bootstrap. There is no live
-provider account, production database, or deployed public environment attached to
-this repository. Deployment and full integration checks remain pending until the
-team chooses providers and configures access.
+The team selected Render + Oracle MySQL HeatWave, but has not provisioned provider
+accounts, a production database, or a public environment. A durable deployment also
+requires deciding whether to pay for a Render persistent disk and dedicated egress
+IP, or to fund a separate object-storage implementation. Deployment and full
+integration checks remain pending until accounts, network access, and that
+persistence choice are configured.
