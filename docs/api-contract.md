@@ -18,6 +18,17 @@ in [api-contract-week2.md](./api-contract-week2.md).
   authenticated but unauthorized requests return `403`; inaccessible records
   return `404`; invalid lifecycle changes return `409`.
 
+## Candidate applications
+
+### List the authenticated candidate's applications
+
+`GET /api/applications/mine`
+
+Access: Candidate only. The candidate ID is taken from the authenticated session;
+clients cannot request another candidate's applications.
+
+Response: `200` with `{ "applications": [ ... ] }`.
+
 ## Interviews
 
 ### List interviews for an application
@@ -271,3 +282,53 @@ shared activity service.
 For authorization failures, use `UNAUTHORIZED` (`401`) or `FORBIDDEN` (`403`).
 Use `404` for inaccessible records where revealing their existence would expose
 another company's or candidate's data.
+
+## Hiring analytics
+
+### Read the analytics overview
+
+`GET /api/analytics/overview?range=30d`
+
+Access: authenticated Admin or HR users. Every metric is scoped to the authenticated
+user's company. Candidates and unauthenticated users are denied.
+
+`range` accepts `30d`, `90d`, or `12m` and defaults to `30d`. Unsupported values return
+`400`.
+
+Response: `200`
+
+```json
+{
+  "analytics": {
+    "range": "30d",
+    "startAt": "2026-11-06",
+    "summary": {
+      "activeJobs": 8,
+      "applications": 34,
+      "interviews": 9,
+      "pendingOffers": 3,
+      "offerAcceptanceRate": 67,
+      "averageTimeToHireDays": 18.5
+    },
+    "pipeline": [
+      { "stage": "APPLIED", "count": 16 },
+      { "stage": "SCREENING", "count": 8 },
+      { "stage": "INTERVIEW", "count": 5 },
+      { "stage": "SELECTED", "count": 2 },
+      { "stage": "OFFERED", "count": 1 },
+      { "stage": "REJECTED", "count": 1 },
+      { "stage": "WITHDRAWN", "count": 1 }
+    ],
+    "applicationTrend": [
+      { "period": "2026-11-06", "applications": 0 },
+      { "period": "2026-11-07", "applications": 2 }
+    ],
+    "topJobs": [
+      { "jobId": 18, "title": "Product Engineer", "applications": 12 }
+    ]
+  }
+}
+```
+
+The KPI calculations, date boundaries, and empty-range behavior are defined in
+[analytics-kpis.md](./analytics-kpis.md).
