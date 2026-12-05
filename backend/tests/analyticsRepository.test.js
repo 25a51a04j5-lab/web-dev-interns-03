@@ -1,3 +1,4 @@
+
 jest.mock('../src/config/database', () => ({
   query: jest.fn(),
 }));

@@ -1,6 +1,3 @@
-// Minimal Express app so the auth module runs and is testable on its own.
-// Narendra owns the real app/server skeleton: when merging, just mount the two routers
-// (see docs/auth-README.md) and keep the error handlers LAST.
 
 const express = require('express');
 const helmet = require('helmet');

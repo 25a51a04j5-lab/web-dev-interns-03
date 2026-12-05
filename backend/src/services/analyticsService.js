@@ -1,6 +1,6 @@
+
 const AppError = require('../utils/AppError');
 const analyticsRepository = require('../repositories/analyticsRepository');
-
 
 function validateDate(value, field) {
   if (value === undefined) return undefined;

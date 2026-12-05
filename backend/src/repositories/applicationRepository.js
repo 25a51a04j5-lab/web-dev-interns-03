@@ -117,30 +117,36 @@ async function findByJobAndCandidate(jobId, candidateId) {
   ) || null;
 }
 
-async function list({ companyId } = {}) {
+async function list({ companyId, candidateId } = {}) {
   if (database.isDatabaseConfigured()) {
+    const conditions = [];
+    const values = [];
+    let query = 'SELECT a.* FROM applications a';
     if (companyId !== undefined && companyId !== null) {
-      const { rows } = await database.query(
-        `SELECT a.* FROM applications a
-         JOIN jobs j ON j.id = a.job_id
-         WHERE j.company_id = ?
-         ORDER BY a.applied_at DESC`,
-        [companyId],
-      );
-      return rows.map(toApplication);
+      query += ' JOIN jobs j ON j.id = a.job_id';
+      conditions.push('j.company_id = ?');
+      values.push(companyId);
     }
-    const { rows } = await database.query('SELECT * FROM applications ORDER BY applied_at DESC');
+    if (candidateId !== undefined && candidateId !== null) {
+      conditions.push('a.candidate_id = ?');
+      values.push(candidateId);
+    }
+    if (conditions.length) query += ` WHERE ${conditions.join(' AND ')}`;
+    query += ' ORDER BY a.applied_at DESC';
+    const { rows } = await database.query(query, values);
     return rows.map(toApplication);
   }
 
   const visible = [];
   for (const application of applications.values()) {
+    if (candidateId !== undefined && candidateId !== null
+      && application.candidateId !== Number(candidateId)) continue;
     if (companyId === undefined || companyId === null) {
       visible.push(application);
       continue;
     }
     const job = await jobRepository.findById(application.jobId);
-    if (job && job.companyId === companyId) visible.push(application);
+    if (job && job.companyId === Number(companyId)) visible.push(application);
   }
   return visible.sort((a, b) => b.id - a.id).map((application) => ({ ...application }));
 }
@@ -222,5 +228,4 @@ module.exports = {
   updateStage,
   _reset,
 };
-
 

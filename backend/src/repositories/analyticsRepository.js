@@ -1,3 +1,4 @@
+
 const database = require('../config/database');
 
 function buildApplicationFilter(filters, companyId) {
@@ -113,3 +114,4 @@ async function getDashboard(filters, companyId) {
 }
 
 module.exports = { getDashboard };
+

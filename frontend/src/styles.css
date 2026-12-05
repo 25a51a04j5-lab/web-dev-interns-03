@@ -3,17 +3,17 @@
 
 :root {
   font-family: 'DM Sans', sans-serif;
-  color: #173c40;
-  background: #f1fbfa;
+  color: #26372d;
+  background: #f6f7f4;
   font-synthesis: none;
-  --aqua: #20c6bc;
-  --aqua-dark: #12a99f;
-  --aqua-light: #dff8f5;
-  --teal: #123b42;
-  --muted: #82999a;
-  --border: #e5f0ef;
+  --aqua: #68896d;
+  --aqua-dark: #4d7054;
+  --aqua-light: #e9f0e9;
+  --teal: #26372d;
+  --muted: #778279;
+  --border: #e5e9e2;
   --white: #ffffff;
-  --shadow: 0 8px 30px rgba(26, 91, 91, 0.06);
+  --shadow: 0 8px 24px rgba(43, 61, 46, 0.045);
 }
 
 * {
@@ -24,7 +24,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: #f1fbfa;
+  background: #f6f7f4;
 }
 
 button, input, textarea, select {
@@ -53,8 +53,8 @@ button {
 /* SIDEBAR */
 
 .sidebar {
-  background: linear-gradient(180deg, #123b42 0%, #0c3038 100%);
-  color: #d7f5f1;
+  background: #ffffff;
+  color: #39483d;
   display: flex;
   flex-direction: column;
   padding: 30px 18px 22px;
@@ -74,7 +74,7 @@ button {
 }
 
 .brand small {
-  color: #72dcd3;
+  color: #758b77;
   font-size: 11px;
   margin-left: 4px;
 }
@@ -86,10 +86,9 @@ button {
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #55e4d7, #16b9ae);
-  color: #103b40;
+  background: #e9f0e9;
+  color: #45634a;
   font-size: 20px;
-  box-shadow: 0 5px 18px #20c6bc44;
 }
 
 nav {
@@ -101,22 +100,22 @@ nav {
   position: relative;
   padding: 13px 15px;
   border-radius: 9px;
-  color: #a8c7c6;
+  color: #778279;
   font-size: 13px;
   font-weight: 500;
   transition: all 0.25s ease;
 }
 
 .nav-item:hover {
-  background: #ffffff12;
-  color: white;
+  background: #f3f5f1;
+  color: #26372d;
   transform: translateX(3px);
 }
 
 .nav-item.active {
-  background: linear-gradient(90deg, #20c6bc33, #20c6bc12);
-  color: #69eee1;
-  box-shadow: inset 3px 0 #40dfd2;
+  background: #edf2eb;
+  color: #456d4c;
+  box-shadow: inset 3px 0 #77977b;
 }
 
 .sidebar-bottom {
@@ -127,7 +126,7 @@ nav {
   display: flex;
   align-items: center;
   gap: 11px;
-  border-top: 1px solid #ffffff1b;
+  border-top: 1px solid #e5e9e2;
   margin-top: 22px;
   padding: 20px 10px 0;
 }
@@ -139,7 +138,7 @@ nav {
 }
 
 .account small {
-  color: #9ab9b8;
+  color: #778279;
   margin-top: 4px;
 }
 
@@ -306,7 +305,7 @@ h2 {
 
 .metric-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 13px 30px #1d88851b;
+  box-shadow: 0 13px 30px rgba(43, 61, 46, 0.09);
 }
 
 .metric-card .muted {
@@ -341,7 +340,7 @@ h2 {
 }
 
 .panel:hover {
-  box-shadow: 0 12px 35px #1d888514;
+  box-shadow: 0 12px 35px rgba(43, 61, 46, 0.07);
 }
 
 .panel-heading {
@@ -409,8 +408,8 @@ h2 {
 }
 
 .stage-0, .stage-1 {
-  background: #d6f6f1;
-  color: #159c91;
+  background: #e6eee4;
+  color: #56745d;
 }
 
 .stage-2 {
@@ -508,8 +507,8 @@ h2 {
   margin-left: auto;
   padding: 6px 10px;
   border-radius: 6px;
-  background: #e4f8f4;
-  color: #159c91;
+  background: #edf2eb;
+  color: #56745d;
   font-size: 11px;
   font-weight: 600;
 }
@@ -521,7 +520,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid #20c6bc55;
+  outline: 3px solid rgba(104, 137, 109, 0.35);
   outline-offset: 3px;
 }
 
@@ -530,8 +529,8 @@ button:active {
 }
 
 ::selection {
-  background: #baf2ec;
-  color: #123b42;
+  background: #dce8dc;
+  color: #26372d;
 }
 
 /* RESPONSIVE */
@@ -625,7 +624,7 @@ button:active {
 /* QVETO DASHBOARD REDESIGN */
 
 .sidebar-label {
-  color: #7da9a7;
+  color: #849086;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.5px;
@@ -652,8 +651,8 @@ button:active {
 
 .nav-count {
   margin-left: auto;
-  background: #20c6bc;
-  color: #123b42;
+  background: #e8eee7;
+  color: #45634a;
   border-radius: 20px;
   padding: 3px 8px;
   font-size: 10px;
@@ -661,7 +660,7 @@ button:active {
 
 .account-menu {
   margin-left: auto;
-  color: #9ab9b8;
+  color: #879187;
 }
 
 .top-search {
@@ -714,7 +713,7 @@ button:active {
   border: 1px solid var(--border);
   border-radius: 13px;
   background: white;
-  box-shadow: 0 12px 35px #123b421c;
+  box-shadow: 0 12px 35px rgba(43, 61, 46, 0.12);
   color: var(--teal);
   font-size: 13px;
 }
@@ -727,7 +726,7 @@ button:active {
 .notification-panel button {
   border: 0;
   background: var(--aqua-light);
-  color: #128d85;
+  color: #456d4c;
   border-radius: 7px;
   padding: 8px 12px;
 }
@@ -741,12 +740,12 @@ button:active {
   padding: 30px 38px;
   overflow: hidden;
   border-radius: 18px;
-  background: linear-gradient(110deg, #d8f8f3 0%, #effcf9 58%, #c8f1ed 100%);
+  background: #eef2e9;
   position: relative;
 }
 
 .banner-label {
-  color: #159c91;
+  color: #56745d;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 2px;
@@ -785,10 +784,9 @@ button:active {
   height: 125px;
   right: 25px;
   top: 8px;
-  background: linear-gradient(135deg, #36d9c9, #109c98);
+  background: #829a7c;
   color: white;
   font-size: 65px;
-  box-shadow: 0 15px 30px #159c9140;
 }
 
 .art-two {
@@ -797,7 +795,7 @@ button:active {
   right: 0;
   top: 0;
   background: white;
-  color: #18b9ae;
+  color: #68896d;
   font-size: 22px;
 }
 
@@ -806,7 +804,7 @@ button:active {
   height: 48px;
   left: 0;
   bottom: 4px;
-  background: #123b42;
+  background: #44594a;
   color: white;
   font-size: 22px;
 }
@@ -840,8 +838,8 @@ button:active {
   width: 36px;
   height: 36px;
   border-radius: 11px;
-  background: #e1f8f4;
-  color: #159c91;
+  background: #e9f0e9;
+  color: #56745d;
   font-size: 18px;
 }
 
@@ -856,7 +854,7 @@ button:active {
 }
 
 .wave {
-  color: #20bdb2;
+  color: #68896d;
   font-size: 23px;
 }
 
@@ -913,7 +911,7 @@ button:active {
 }
 
 .activity-count {
-  color: #159c91;
+  color: #56745d;
   font-size: 11px;
 }
 
@@ -940,7 +938,7 @@ button:active {
   margin-bottom: 20px;
   border-radius: 14px;
   background: var(--aqua-light);
-  color: #159c91;
+  color: #56745d;
   font-size: 25px;
 }
 
@@ -950,7 +948,7 @@ button:active {
   border: 0;
   border-radius: 9px;
   background: var(--aqua);
-  color: #123b42;
+  color: white;
   font-weight: 700;
 }
 
@@ -1026,14 +1024,14 @@ button:active {
 }
 
 .primary-button {
-  background: #20c6bc;
-  color: #123b42;
+  background: #68896d;
+  color: white;
 }
 
 .primary-button:hover {
-  background: #16b3aa;
+  background: #4d7054;
   transform: translateY(-2px);
-  box-shadow: 0 7px 18px #20c6bc33;
+  box-shadow: 0 7px 18px rgba(77, 112, 84, 0.2);
 }
 
 .primary-button:disabled,
@@ -1070,7 +1068,7 @@ button:active {
 }
 
 .jobs-stat-card strong {
-  color: #123b42;
+  color: #26372d;
   font-family: 'Manrope', sans-serif;
   font-size: 29px;
 }
@@ -1088,7 +1086,7 @@ button:active {
 }
 
 .jobs-toolbar h2 {
-  color: #123b42;
+  color: #26372d;
 }
 
 .jobs-filters {
@@ -1119,8 +1117,8 @@ button:active {
 .job-modal input:focus,
 .job-modal select:focus,
 .job-modal textarea:focus {
-  border-color: #20c6bc;
-  box-shadow: 0 0 0 3px #20c6bc1c;
+  border-color: #78977b;
+  box-shadow: 0 0 0 3px rgba(104, 137, 109, 0.12);
 }
 
 .jobs-table-wrapper {
@@ -1239,7 +1237,7 @@ button:active {
 }
 
 .jobs-empty h3 {
-  color: #123b42;
+  color: #26372d;
   margin: 14px 0 7px;
 }
 
@@ -1288,7 +1286,7 @@ button:active {
 }
 
 .job-modal-heading h2 {
-  color: #123b42;
+  color: #26372d;
 }
 
 .job-modal-close {
@@ -1551,8 +1549,8 @@ button:active {
 .offer-form textarea:focus,
 .offer-application-picker select:focus {
   outline: 0;
-  border-color: #20c6bc;
-  box-shadow: 0 0 0 3px #20c6bc1c;
+  border-color: #78977b;
+  box-shadow: 0 0 0 3px rgba(104, 137, 109, 0.12);
 }
 .offer-form-grid {
   display: grid;
@@ -1576,7 +1574,7 @@ button:active {
 }
 .offer-preview h3 {
   margin: 8px 0 16px;
-  color: #123b42;
+  color: #26372d;
 }
 .offer-preview pre {
   max-height: 520px;
@@ -1591,7 +1589,7 @@ button:active {
   margin-top: 16px;
 }
 .onboarding-notice {
-  border-left: 3px solid #20c6bc;
+  border-left: 3px solid #78977b;
 }
 .onboarding-notice h2 {
   margin: 5px 0;
@@ -1655,7 +1653,7 @@ button:active {
 .candidate-offer-terms h3,
 .candidate-offer-letter h3 {
   margin: 0 0 10px;
-  color: #123b42;
+  color: #26372d;
 }
 .candidate-offer-terms p {
   color: #496765;
