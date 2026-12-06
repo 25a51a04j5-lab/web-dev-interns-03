@@ -1,4 +1,4 @@
-const fs = require('fs/promises');
+﻿const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
 const AppError = require('../utils/AppError');
@@ -69,17 +69,14 @@ async function getOwn(candidateId) {
 }
 
 async function getForApplication(applicationId, user) {
-  let application;
-
-  if (user.role === 'HR') {
-    if (!user.companyId) throw AppError.forbidden();
-    application = await applicationRepository.findByIdForCompany(
-      applicationId,
-      user.companyId,
-    );
-  } else {
-    application = await applicationRepository.findById(applicationId);
+  if (user.role !== 'HR' || !user.companyId) {
+    throw AppError.forbidden('Only HR users can access application resumes');
   }
+
+  const application = await applicationRepository.findByIdForCompany(
+    applicationId,
+    user.companyId,
+  );
 
   if (!application) throw AppError.notFound('Application not found');
 

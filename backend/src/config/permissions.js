@@ -1,4 +1,4 @@
-// Single source of truth for roles and permissions.
+﻿// Single source of truth for roles and permissions.
 // Mirrors docs/permission-matrix.md - update both together.
 
 const ROLES = Object.freeze({
@@ -33,7 +33,7 @@ const PERMISSIONS = Object.freeze({
   // Resumes
   'resume:upload-own': [CANDIDATE],
   'resume:download-own': [CANDIDATE],
-  'resume:download-any': [ADMIN, HR],
+  'resume:download-any': [HR],
 
   // Interviews
   'interview:manage': [ADMIN, HR],
@@ -58,3 +58,5 @@ function can(role, action) {
 }
 
 module.exports = { ROLES, PERMISSIONS, can };
+
+
