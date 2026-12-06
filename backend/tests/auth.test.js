@@ -13,6 +13,7 @@ async function makeUser(role, email) {
     email,
     password: PASSWORD,
     role,
+    companyId: ['ADMIN', 'HR'].includes(role) ? 1 : null,
   });
   return user;
 }
@@ -215,6 +216,69 @@ describe('admin user management', () => {
     const res = await request(app).get('/api/auth/users').set('Authorization', `Bearer ${token}`);
     expect(res.status).toBe(200);
     expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|\$2[aby]\$/);
+  });
+
+  test('admin staff list and deactivation are scoped to the admin company', async () => {
+    await authService.createStaff({
+      name: 'Company Admin', email: 'admin@example.com', password: PASSWORD, role: 'ADMIN', companyId: 1,
+    });
+    await authService.createStaff({
+      name: 'Company HR', email: 'company-hr@example.com', password: PASSWORD, role: 'HR', companyId: 1,
+    });
+    await authService.createStaff({
+      name: 'Other HR', email: 'other-hr@example.com', password: PASSWORD, role: 'HR', companyId: 2,
+    });
+    const token = await tokenFor('admin@example.com');
+
+    const listed = await request(app).get('/api/auth/users').set('Authorization', `Bearer ${token}`);
+    expect(listed.status).toBe(200);
+    expect(listed.body.users.map((user) => user.email)).toEqual([
+      'admin@example.com',
+      'company-hr@example.com',
+    ]);
+    expect(listed.body.users[0].passwordHash).toBeUndefined();
+
+    const deactivated = await request(app)
+      .patch(`/api/auth/users/${listed.body.users[1].id}/status`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ isActive: false });
+    expect(deactivated.status).toBe(200);
+    expect(deactivated.body.user.isActive).toBe(false);
+    expect((await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'company-hr@example.com', password: PASSWORD })).status).toBe(401);
+
+    const crossCompany = await request(app)
+      .patch('/api/auth/users/3/status')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ isActive: false });
+    expect(crossCompany.status).toBe(404);
+  });
+
+  test('admin cannot deactivate own account and status must be boolean', async () => {
+    await makeUser('ADMIN', 'admin@example.com');
+    const token = await tokenFor('admin@example.com');
+    const self = await request(app)
+      .patch('/api/auth/users/1/status')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ isActive: false });
+    expect(self.status).toBe(409);
+
+    const invalid = await request(app)
+      .patch('/api/auth/users/1/status')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ isActive: 'false' });
+    expect(invalid.status).toBe(400);
+  });
+
+  test('HR cannot access company configuration', async () => {
+    await makeUser('HR', 'hr@example.com');
+    const token = await tokenFor('hr@example.com');
+    expect((await request(app).get('/api/company/me')
+      .set('Authorization', `Bearer ${token}`)).status).toBe(403);
+    expect((await request(app).patch('/api/company/me')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: 'Other company' })).status).toBe(403);
   });
 });
 

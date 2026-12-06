@@ -3,7 +3,7 @@
 
 -- Interview assignment and cancellation
 ALTER TABLE interviews
-  ADD COLUMN interviewer_id INT NULL AFTER scheduled_by,
+  ADD COLUMN interviewer_id BIGINT UNSIGNED NULL AFTER scheduled_by,
   ADD COLUMN cancellation_reason TEXT NULL AFTER notes,
   ADD CONSTRAINT interviews_interviewer_fk
     FOREIGN KEY (interviewer_id) REFERENCES users(id) ON DELETE RESTRICT;
@@ -12,7 +12,7 @@ ALTER TABLE interviews
 CREATE TABLE interview_reschedule_history (
   id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   interview_id BIGINT UNSIGNED NOT NULL,
-  changed_by INT NOT NULL,
+  changed_by BIGINT UNSIGNED NOT NULL,
   previous_scheduled_at TIMESTAMP NOT NULL,
   new_scheduled_at TIMESTAMP NOT NULL,
   previous_meeting_url TEXT,
@@ -49,4 +49,3 @@ CREATE INDEX offers_status_issued_idx
 
 CREATE INDEX notifications_status_attempted_idx
   ON notification_events (delivery_status, attempted_at);
-

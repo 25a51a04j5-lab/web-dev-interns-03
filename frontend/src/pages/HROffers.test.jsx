@@ -6,66 +6,68 @@ import HROffers from './HROffers';
 const { api } = vi.hoisted(() => ({
   api: {
     get: vi.fn(),
-    put: vi.fn(),
     post: vi.fn(),
+    patch: vi.fn(),
   },
 }));
 
 vi.mock('../api/client', () => ({ api }));
 
 afterEach(() => {
+  vi.clearAllMocks();
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
   vi.unstubAllGlobals();
 });
 
-function offerNotFound() {
-  const error = new Error('Offer not found');
-  error.status = 404;
-  return error;
+function draftOffer(status = 'DRAFT') {
+  return {
+    id: 5,
+    application_id: 8,
+    status,
+    salary: 50000,
+    salary_currency: 'INR',
+    start_date: '2027-01-15',
+    expiry_date: '2027-01-20',
+    issued_at: status === 'ISSUED' ? '2026-11-26T10:00:00Z' : null,
+    template_snapshot: { jobTitle: 'Software Engineer' },
+  };
 }
 
 describe('HROffers', () => {
-  it('saves a draft and shows the generated preview', async () => {
+  it('creates a draft using the implemented offer contract', async () => {
     api.get.mockImplementation((endpoint) => {
       if (endpoint === '/applications') {
         return Promise.resolve({
           applications: [{ id: 8, jobId: 3, stage: 'SELECTED' }],
         });
       }
-      return Promise.reject(offerNotFound());
+      return Promise.resolve({ success: true, data: [] });
     });
-    api.put.mockResolvedValue({
-      offer: { id: 5, status: 'DRAFT', templateName: 'standard' },
-      preview: 'Employment offer for Software Engineer.',
-    });
+    api.post.mockResolvedValue({ success: true, data: draftOffer() });
 
     render(<HROffers />);
 
-    fireEvent.change(await screen.findByLabelText('Compensation details'), {
-      target: { value: 'As agreed' },
-    });
-    fireEvent.change(screen.getByLabelText('Position title'), {
-      target: { value: 'Software Engineer' },
+    fireEvent.change(await screen.findByLabelText('Annual salary'), {
+      target: { value: '50000' },
     });
     fireEvent.change(screen.getByLabelText('Expected start date'), {
       target: { value: '2027-01-15' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save draft & generate preview' }));
+    fireEvent.change(screen.getByLabelText('Candidate response deadline'), {
+      target: { value: '2027-01-20' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save offer draft' }));
 
     await waitFor(() => {
-      expect(api.put).toHaveBeenCalledWith('/applications/8/offer', {
-        templateName: 'standard',
-        terms: {
-          position: 'Software Engineer',
-          compensation: 'As agreed',
-          startDate: '2027-01-15',
-          expiresAt: null,
-        },
+      expect(api.post).toHaveBeenCalledWith('/applications/8/offers', {
+        salary: 50000,
+        currency: 'INR',
+        joiningDate: '2027-01-15',
+        expiresAt: '2027-01-20',
       });
     });
-    expect(await screen.findByText('Employment offer for Software Engineer.')).toBeTruthy();
-    expect(screen.getByText('Offer draft saved. Review the generated preview before issuing it.')).toBeTruthy();
+    expect(await screen.findByText('Software Engineer')).toBeTruthy();
+    expect(screen.getByText('Offer draft saved. Review the terms before issuing it.')).toBeTruthy();
   });
 
   it('confirms before issuing a saved draft and displays its issued status', async () => {
@@ -77,40 +79,15 @@ describe('HROffers', () => {
           applications: [{ id: 9, jobId: 4, stage: 'OFFERED' }],
         });
       }
-      return Promise.resolve({
-        offer: {
-          id: 6,
-          status: 'DRAFT',
-          templateName: 'standard',
-          issuedAt: null,
-          terms: {
-            position: 'Product Engineer',
-            compensation: 'As agreed',
-            startDate: '2027-02-01',
-            expiresAt: '',
-          },
-        },
-        preview: 'Product Engineer offer preview',
-      });
+      return Promise.resolve({ success: true, data: [{ ...draftOffer(), id: 6, application_id: 9 }] });
     });
-    api.post.mockResolvedValue({
-      offer: {
-        id: 6,
-        status: 'ISSUED',
-        issuedAt: '2026-11-26T10:00:00Z',
-        terms: {
-          position: 'Product Engineer',
-          compensation: 'As agreed',
-          startDate: '2027-02-01',
-        },
-      },
-    });
+    api.patch.mockResolvedValue({ success: true, data: { ...draftOffer('ISSUED'), id: 6, application_id: 9 } });
 
     render(<HROffers />);
     fireEvent.click(await screen.findByRole('button', { name: 'Issue offer' }));
 
     await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith('/applications/9/offer/issue', {});
+      expect(api.patch).toHaveBeenCalledWith('/offers/6/issue', {});
     });
     expect(confirm).toHaveBeenCalledOnce();
     expect(await screen.findByText('ISSUED')).toBeTruthy();
@@ -128,7 +105,7 @@ describe('HROffers', () => {
           ],
         });
       }
-      return Promise.reject(offerNotFound());
+      return Promise.resolve({ success: true, data: [] });
     });
 
     render(<HROffers />);
@@ -145,26 +122,26 @@ describe('HROffers', () => {
           applications: [{ id: 8, jobId: 3, stage: 'SELECTED' }],
         });
       }
-      return Promise.reject(offerNotFound());
+      return Promise.resolve({ success: true, data: [] });
     });
-    api.put.mockResolvedValue({});
+    api.post.mockResolvedValue({ success: true });
 
     render(<HROffers />);
-    fireEvent.change(await screen.findByLabelText('Position title'), {
-      target: { value: 'Software Engineer' },
-    });
-    fireEvent.change(screen.getByLabelText('Compensation details'), {
-      target: { value: 'As agreed' },
+    fireEvent.change(await screen.findByLabelText('Annual salary'), {
+      target: { value: '50000' },
     });
     fireEvent.change(screen.getByLabelText('Expected start date'), {
       target: { value: '2027-01-15' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save draft & generate preview' }));
+    fireEvent.change(screen.getByLabelText('Candidate response deadline'), {
+      target: { value: '2027-01-20' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save offer draft' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The server did not confirm that the offer draft was saved.',
     );
-    expect(screen.queryByText('Offer draft saved. Review the generated preview before issuing it.')).toBeNull();
+    expect(screen.queryByText('Offer draft saved. Review the terms before issuing it.')).toBeNull();
   });
 
   it('does not issue a draft when confirmation is cancelled', async () => {
@@ -177,8 +154,8 @@ describe('HROffers', () => {
         });
       }
       return Promise.resolve({
-        offer: { id: 6, status: 'DRAFT', templateName: 'standard' },
-        preview: 'Offer preview',
+        success: true,
+        data: [{ ...draftOffer(), id: 6, application_id: 9 }],
       });
     });
 
@@ -186,7 +163,7 @@ describe('HROffers', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Issue offer' }));
 
     expect(confirm).toHaveBeenCalledOnce();
-    expect(api.post).not.toHaveBeenCalled();
+    expect(api.patch).not.toHaveBeenCalled();
     expect(screen.getByText('DRAFT')).toBeTruthy();
   });
 });

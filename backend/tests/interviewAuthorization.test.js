@@ -50,5 +50,13 @@ describe('Interview authorization', () => {
     expect((await request(app)
       .patch('/api/interviews/1/cancel')
       .set(headers)).status).toBe(403);
+
+    expect((await request(app)
+      .post('/api/interviews/1/feedback')
+      .set(headers)
+      .send({ comments: 'Candidate must not add internal feedback.' })).status).toBe(403);
+    expect((await request(app)
+      .get('/api/interviews/1/feedback')
+      .set(headers)).status).toBe(403);
   });
 });

@@ -105,6 +105,33 @@ async function findRescheduleHistory(interviewId) {
   return result.rows;
 }
 
+async function createFeedback({ interviewId, submittedBy, rating, comments }) {
+  const result = await database.query(
+    `INSERT INTO interview_feedback (interview_id, submitted_by, rating, comments)
+     VALUES (?, ?, ?, ?)`,
+    [interviewId, submittedBy, rating, comments]
+  );
+  const saved = await database.query(
+    `SELECT id, interview_id, submitted_by, rating, comments, created_at
+     FROM interview_feedback WHERE id = ?`,
+    [result.insertId]
+  );
+  return saved.rows[0];
+}
+
+async function findFeedback(interviewId) {
+  const result = await database.query(
+    `SELECT f.id, f.interview_id, f.submitted_by, f.rating, f.comments, f.created_at,
+            u.name AS author_name
+     FROM interview_feedback f
+     JOIN users u ON u.id = f.submitted_by
+     WHERE f.interview_id = ?
+     ORDER BY f.created_at DESC`,
+    [interviewId]
+  );
+  return result.rows;
+}
+
 async function isHrInterviewer(interviewerId) {
   const result = await database.query(
     "SELECT id FROM users WHERE id = ? AND role = 'HR'",
@@ -152,8 +179,9 @@ module.exports = {
   findByApplicationId,
   updateSchedule,
   cancel,
+  createFeedback,
+  findFeedback,
 };
-
 
 
 

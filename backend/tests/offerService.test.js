@@ -73,8 +73,20 @@ describe('Offer issue and response workflow', () => {
       id: 9, application_id: 5, status: 'ISSUED',
     });
     offerRepository.updateStatus.mockResolvedValue({ id: 9, status: 'ACCEPTED' });
-    const result = await service.respondToOffer(9, 'ACCEPTED', candidate);
+    const result = await service.respondToOffer(
+      9, 'ACCEPTED', candidate, 'Thank you. I accept.'
+    );
     expect(result.status).toBe('ACCEPTED');
+    expect(offerRepository.updateStatus).toHaveBeenCalledWith(
+      9, 'ACCEPTED', 'Thank you. I accept.'
+    );
     expect(activityLogService.logActivity).toHaveBeenCalled();
+  });
+
+  test('rejects response notes longer than 2000 characters', async () => {
+    const candidate = { id: 7, role: 'CANDIDATE' };
+    await expect(service.respondToOffer(9, 'ACCEPTED', candidate, 'x'.repeat(2001)))
+      .rejects.toMatchObject({ status: 400 });
+    expect(offerRepository.updateStatus).not.toHaveBeenCalled();
   });
 });

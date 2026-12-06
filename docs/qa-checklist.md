@@ -1,5 +1,5 @@
 
-# Week 2 QA Checklist
+# Manual QA Checklist
 
 ## 1. Authentication and Authorization
 
@@ -23,9 +23,7 @@
 ## 3. Resume Upload
 
 - [ ] Upload valid PDF.
-- [ ] Upload valid DOC.
-- [ ] Upload valid DOCX.
-- [ ] Reject unsupported file types.
+- [ ] Reject DOC, DOCX, and other unsupported file types.
 - [ ] Reject files larger than 5 MB.
 - [ ] Reject unauthenticated uploads.
 - [ ] Verify protected resume downloads.
@@ -75,12 +73,29 @@
 - [ ] Verify resume upload feedback.
 - [ ] Verify application submission feedback.
 
-## 8. Final Integration
+## 8. Interviews and Offers
+
+- [ ] Schedule, reschedule, and cancel an interview as HR/Admin.
+- [ ] Verify candidates see their own interview schedule but not internal notes or feedback.
+- [ ] Submit and review internal interview feedback as HR/Admin.
+- [ ] Create and issue an offer; accept or decline it as the candidate.
+- [ ] Verify candidates cannot view or respond to another candidate's offer.
+
+## 9. Onboarding, Administration, and Notifications
+
+- [ ] Create onboarding tasks for a candidate with an accepted offer.
+- [ ] Verify candidates can complete only their own onboarding tasks.
+- [ ] Update company settings and manage staff as the company Admin.
+- [ ] Verify staff and activity history are scoped to the Admin's company and role.
+- [ ] Verify users see only their own notifications.
+
+## 10. Analytics and Release
 
 - [ ] Run backend tests.
-- [ ] Run frontend build.
+- [ ] Run frontend tests and production build.
+- [ ] Review analytics date ranges and company scoping.
+- [ ] Apply migrations 001, 002, and 003 to a clean MySQL database, then load the demo seed.
 - [ ] Verify database connection.
-- [ ] Verify seed data.
-- [ ] Verify API integration.
-- [ ] Verify all routes.
-- [ ] Confirm main branch remains runnable.
+- [ ] Verify seeded workflows through the frontend and API.
+- [ ] Build and start the Docker Compose stack; check API health and frontend routing.
+- [ ] Verify all protected routes and role boundaries against the permission matrix.

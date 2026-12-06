@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const AppError = require('../utils/AppError');
 const notificationRepository = require('../repositories/notificationRepository');
 const userRepository = require('../repositories/userRepository');
 
@@ -120,4 +121,9 @@ async function notify(eventType, payload = {}) {
   };
 }
 
-module.exports = { notify, templates, MAX_ATTEMPTS };
+async function listForUser(user) {
+  if (!user?.id) throw AppError.unauthorized();
+  return notificationRepository.list({ recipientId: user.id });
+}
+
+module.exports = { notify, listForUser, templates, MAX_ATTEMPTS };
