@@ -38,7 +38,7 @@ Project: Qveto Smart Recruitment ATS
 - Authorization tests passed.
 - Resume upload/download and access-control tests passed.
 - HR company-scope test passed using synthetic in-memory fixtures.
-- Full backend test suite: 23 suites and 123 tests passed.
+- Full backend test suite after conflict resolution: 28 suites and 140 tests passed.
 
 ## 6. Remaining security recommendations
 - Verify HR company isolation against a real MySQL test database.
@@ -49,4 +49,4 @@ Project: Qveto Smart Recruitment ATS
 - Ensure uploaded resume storage is not publicly accessible.
 
 ## 7. Limitations
-The automated tests use isolated test repositories. Passing tests do not independently establish production database isolation or deployment security.
+The automated tests use isolated in-memory repositories. Passing tests do not independently establish production database isolation or deployment security.

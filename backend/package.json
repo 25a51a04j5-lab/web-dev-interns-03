@@ -5,7 +5,8 @@
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "bootstrap:admin": "node scripts/createInitialAdmin.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

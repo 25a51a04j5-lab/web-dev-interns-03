@@ -18,6 +18,14 @@ const stageLabels = {
   WITHDRAWN: 'Withdrawn',
 };
 
+const jobStatuses = [
+  { value: 'ALL', label: 'All statuses' },
+  { value: 'PUBLISHED', label: 'Published' },
+  { value: 'DRAFT', label: 'Draft' },
+  { value: 'CLOSED', label: 'Closed' },
+  { value: 'ARCHIVED', label: 'Archived' },
+];
+
 function formatPeriod(value, range) {
   const date = new Date(`${value}${value.length === 7 ? '-01' : ''}T00:00:00.000Z`);
   if (Number.isNaN(date.getTime())) return value;
@@ -104,20 +112,85 @@ function TrendChart({ data, range }) {
   );
 }
 
+function StageConversionChart({ data }) {
+  const stages = data || [];
+  const maxReached = Math.max(1, ...stages.map((stage) => stage.reached));
+
+  if (!stages.some((stage) => stage.reached > 0)) {
+    return <div className="analytics-chart-empty">No stage history in this period yet.</div>;
+  }
+
+  return (
+    <div className="analytics-breakdown">
+      {stages.map((stage, index) => (
+        <div className="analytics-breakdown-row" key={stage.stage}>
+          <span>{stageLabels[stage.stage] || stage.stage}</span>
+          <div className="pipeline-breakdown-track">
+            <span
+              className={`pipeline-bar pipeline-bar-${index}`}
+              style={{ width: `${(stage.reached / maxReached) * 100}%` }}
+            />
+          </div>
+          <strong>{stage.reached}</strong>
+          <small>{stage.conversionRate === null ? '—' : `${stage.conversionRate}%`}</small>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function OfferOutcomesChart({ outcomes }) {
+  const items = [
+    { key: 'accepted', label: 'Accepted' },
+    { key: 'declined', label: 'Declined' },
+    { key: 'issued', label: 'Awaiting response' },
+    { key: 'draft', label: 'Draft' },
+  ];
+  const maxCount = Math.max(1, ...items.map((item) => Number(outcomes?.[item.key] || 0)));
+  const total = items.reduce((sum, item) => sum + Number(outcomes?.[item.key] || 0), 0);
+
+  if (!total) return <div className="analytics-chart-empty">No offers in this period yet.</div>;
+
+  return (
+    <div className="analytics-breakdown">
+      {items.map((item, index) => (
+        <div className="analytics-breakdown-row offer-outcome-row" key={item.key}>
+          <span>{item.label}</span>
+          <div className="pipeline-breakdown-track">
+            <span
+              className={`pipeline-bar pipeline-bar-${index}`}
+              style={{ width: `${(Number(outcomes?.[item.key] || 0) / maxCount) * 100}%` }}
+            />
+          </div>
+          <strong>{Number(outcomes?.[item.key] || 0)}</strong>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function AnalyticsDashboard() {
   const [range, setRange] = useState('30d');
+  const [jobId, setJobId] = useState('all');
+  const [jobStatus, setJobStatus] = useState('ALL');
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [lastUpdated, setLastUpdated] = useState(null);
   const requestId = useRef(0);
 
-  async function loadAnalytics(selectedRange = range) {
+  async function loadAnalytics(
+    selectedRange = range,
+    selectedJobId = jobId,
+    selectedJobStatus = jobStatus
+  ) {
     const activeRequest = ++requestId.current;
     try {
       setLoading(true);
       setError('');
-      const result = await api.get(`/analytics/overview?range=${selectedRange}`);
+      const params = new URLSearchParams({ range: selectedRange, jobStatus: selectedJobStatus });
+      if (selectedJobId !== 'all') params.set('jobId', selectedJobId);
+      const result = await api.get(`/analytics/overview?${params}`);
       if (!result.analytics) throw new Error('The analytics response was incomplete.');
       if (activeRequest !== requestId.current) return;
       setAnalytics(result.analytics);
@@ -132,21 +205,45 @@ function AnalyticsDashboard() {
   }
 
   useEffect(() => {
-    loadAnalytics(range);
+    loadAnalytics(range, jobId, jobStatus);
     return () => {
       requestId.current += 1;
     };
-  }, [range]);
+  }, [range, jobId, jobStatus]);
 
   const summary = analytics?.summary;
   const pipeline = analytics?.pipeline || [];
   const maxStage = Math.max(1, ...pipeline.map((stage) => stage.count));
 
   const cards = [
-    { label: 'Published roles', value: summary?.activeJobs, marker: '01', tone: 'sage' },
-    { label: 'Applications', value: summary?.applications, marker: '02', tone: 'blue' },
-    { label: 'Interviews booked', value: summary?.interviews, marker: '03', tone: 'amber' },
-    { label: 'Offers awaiting response', value: summary?.pendingOffers, marker: '04', tone: 'rose' },
+    {
+      label: 'Published roles',
+      definition: 'Currently published jobs in the selected role scope. This is a current snapshot.',
+      value: summary?.activeJobs,
+      marker: '01',
+      tone: 'sage',
+    },
+    {
+      label: 'Applications',
+      definition: 'Applications submitted within the selected reporting period.',
+      value: summary?.applications,
+      marker: '02',
+      tone: 'blue',
+    },
+    {
+      label: 'Interviews booked',
+      definition: 'Non-cancelled interviews scheduled within the selected reporting period.',
+      value: summary?.interviews,
+      marker: '03',
+      tone: 'amber',
+    },
+    {
+      label: 'Offers awaiting response',
+      definition: 'Offers issued within the selected reporting period.',
+      value: summary?.pendingOffers,
+      marker: '04',
+      tone: 'rose',
+    },
   ];
 
   return (
@@ -158,6 +255,31 @@ function AnalyticsDashboard() {
           <p className="muted">A clear view of pipeline health, momentum, and outcomes.</p>
         </div>
         <div className="analytics-controls">
+          <label>
+            Job
+            <select
+              value={jobId}
+              onChange={(event) => setJobId(event.target.value)}
+              aria-label="Filter by job"
+            >
+              <option value="all">All jobs</option>
+              {(analytics?.jobOptions || []).map((job) => (
+                <option key={job.jobId} value={job.jobId}>{job.title}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Job status
+            <select
+              value={jobStatus}
+              onChange={(event) => setJobStatus(event.target.value)}
+              aria-label="Filter by job status"
+            >
+              {jobStatuses.map((status) => (
+                <option key={status.value} value={status.value}>{status.label}</option>
+              ))}
+            </select>
+          </label>
           <label>
             Reporting period
             <select
@@ -195,12 +317,18 @@ function AnalyticsDashboard() {
         {cards.map((card) => (
           <article className={`analytics-stat ${card.tone}`} key={card.label}>
             <div className="analytics-stat-top">
-              <span>{card.label}</span>
+              <span
+                title={card.definition}
+                aria-label={`${card.label}: ${card.definition}`}
+                tabIndex={0}
+              >
+                {card.label}
+              </span>
               <span className="analytics-stat-marker">{card.marker}</span>
             </div>
             <strong>{!analytics ? '—' : (card.value ?? 0)}</strong>
             <span className="analytics-stat-foot">
-              {card.label === 'Published roles' ? 'Currently open to candidates' : 'In selected period'}
+              {card.label === 'Published roles' ? 'Current snapshot' : 'In selected period'}
             </span>
           </article>
         ))}
@@ -211,7 +339,12 @@ function AnalyticsDashboard() {
           <div className="analytics-card-heading">
             <div>
               <p className="eyebrow">MOMENTUM</p>
-              <h2>Application activity</h2>
+              <h2
+                title="Applications are grouped by submission date in the selected reporting period."
+                tabIndex={0}
+              >
+                Application activity
+              </h2>
             </div>
             <span className="analytics-period-tag">
               {ranges.find((item) => item.value === range)?.label}
@@ -236,7 +369,12 @@ function AnalyticsDashboard() {
           <div className="analytics-card-heading">
             <div>
               <p className="eyebrow">OUTCOMES</p>
-              <h2>Offer acceptance</h2>
+              <h2
+                title="Accepted offers divided by accepted plus declined offers in the selected period."
+                tabIndex={0}
+              >
+                Offer acceptance
+              </h2>
             </div>
             <span className="outcome-icon" aria-hidden="true">↗</span>
           </div>
@@ -279,7 +417,12 @@ function AnalyticsDashboard() {
           <div className="analytics-card-heading">
             <div>
               <p className="eyebrow">CANDIDATE JOURNEY</p>
-              <h2>Pipeline distribution</h2>
+              <h2
+                title="Counts the current stage for applications submitted within the selected period."
+                tabIndex={0}
+              >
+                Pipeline distribution
+              </h2>
             </div>
             <span className="analytics-total">
               {pipeline.reduce((total, stage) => total + stage.count, 0)} candidates
@@ -306,6 +449,48 @@ function AnalyticsDashboard() {
             </div>
           ) : (
             <div className="analytics-chart-empty">No pipeline activity in this period.</div>
+          )}
+        </article>
+
+        <article className="analytics-card conversion-card">
+          <div className="analytics-card-heading">
+            <div>
+              <p className="eyebrow">STAGE PROGRESSION</p>
+              <h2
+                title="Counts distinct applications in the selected cohort that reached each stage; each conversion rate compares to the prior stage."
+                tabIndex={0}
+              >
+                Stage conversion
+              </h2>
+            </div>
+          </div>
+          {loading && !analytics ? (
+            <div className="analytics-loading" role="status">Loading stage history…</div>
+          ) : !analytics ? (
+            <div className="analytics-chart-empty">Stage conversion data is unavailable.</div>
+          ) : (
+            <StageConversionChart data={analytics.stageConversion} />
+          )}
+        </article>
+
+        <article className="analytics-card outcomes-card">
+          <div className="analytics-card-heading">
+            <div>
+              <p className="eyebrow">OFFER STATUS</p>
+              <h2
+                title="Offer counts are grouped by current status for offers created within the selected reporting period."
+                tabIndex={0}
+              >
+                Offer outcomes
+              </h2>
+            </div>
+          </div>
+          {loading && !analytics ? (
+            <div className="analytics-loading" role="status">Loading offer outcomes…</div>
+          ) : !analytics ? (
+            <div className="analytics-chart-empty">Offer outcome data is unavailable.</div>
+          ) : (
+            <OfferOutcomesChart outcomes={analytics.offerOutcomes} />
           )}
         </article>
 

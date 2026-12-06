@@ -4,18 +4,22 @@ Date: 5 December 2026
 Project: Qveto Smart Recruitment ATS
 QA owner: Krithiha
 
+This report was updated after merging the Week 4 work with the later Project 1
+analytics implementation. It reflects the current API contract and latest local
+backend test run; deployment and live MySQL verification remain outstanding.
+
 ## 1. Backend test execution
 
 Command:
 npm test -- --runInBand
 
 Result:
-- Test suites passed: 23
+- Test suites passed: 28
 - Test suites failed: 0
-- Tests passed: 123
+- Tests passed: 140
 - Tests failed: 0
 - Snapshots: 0
-- Execution time: 55.605 seconds
+- Execution time: 25.102 seconds in the current environment
 
 ## 2. Areas covered
 - Authentication and login
@@ -46,19 +50,20 @@ Verified scenarios:
 
 ## 4. Analytics
 Analytics endpoint:
-GET /api/analytics
+GET /api/analytics/overview
 
 Supported filters:
-- from
-- to
+- range (`30d`, `90d`, or `12m`)
 - jobId
-- status
+- jobStatus (`ALL`, `DRAFT`, `PUBLISHED`, `CLOSED`, or `ARCHIVED`)
 
-Metrics include application totals, stage distribution, interview statistics, offer statistics and average time to hire.
+Metrics include application totals, current pipeline distribution, stage-history
+conversion, offer outcomes, interview counts, and average time to hire.
 
 HR analytics are scoped by company ID in the repository query.
 
-Stage distribution represents current application stages, not stage-to-stage conversion. Date filters use application creation dates as the cohort.
+Application-related analytics use applications submitted within the selected period
+as the cohort. Stage conversion uses stage-history records within that cohort.
 
 ## 5. Test environment
 Jest uses isolated in-memory repositories instead of the configured development database. This prevents test fixtures from modifying persistent development records.
@@ -71,6 +76,8 @@ Jest uses isolated in-memory repositories instead of the configured development 
 - Complete dependency vulnerability review before production deployment.
 
 ## 7. Conclusion
-The backend automated test suite passed all 123 tests across 23 suites. Authentication, authorization, analytics, resume protection and core recruitment workflows have automated test coverage.
+The backend automated test suite passed all 140 tests across 28 suites.
+Authentication, authorization, analytics, resume protection and core recruitment
+workflows have automated test coverage.
 
 Browser-based end-to-end testing, production database verification and deployment security checks remain outstanding.

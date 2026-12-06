@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Northstar ATS — Technical Presentation</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #26352c;
+        --muted: #718076;
+        --line: #e3e9e1;
+        --sage: #78937a;
+        --paper: #f4f6f1;
+        --white: #fff;
+        font-family: Inter, "Segoe UI", sans-serif;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        display: grid;
+        height: 100vh;
+        place-items: center;
+        margin: 0;
+        overflow: hidden;
+        background: var(--paper);
+        color: var(--ink);
+      }
+
+      .deck {
+        position: relative;
+        width: min(1120px, 100vw);
+        height: min(630px, 100vh);
+        min-height: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse at 86% 12%, rgba(120, 147, 122, 0.11), transparent 34%),
+          var(--white);
+        box-shadow: 0 24px 70px rgba(35, 54, 39, 0.13);
+      }
+
+      .slide {
+        display: none;
+        height: 100%;
+        min-height: 0;
+        overflow-y: auto;
+        padding: clamp(32px, 7vw, 82px);
+        padding-bottom: 98px;
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; }
+      .kicker { color: var(--sage); font-size: 12px; font-weight: 750; letter-spacing: .16em; }
+      h1, h2 { max-width: 860px; margin: 12px 0 20px; letter-spacing: -.045em; }
+      h1 { font-size: clamp(42px, 7vw, 82px); line-height: .98; }
+      h2 { font-size: clamp(34px, 5vw, 58px); line-height: 1.02; }
+      p, li { color: #536258; font-size: clamp(17px, 2vw, 22px); line-height: 1.55; }
+      .lead { max-width: 720px; color: var(--muted); font-size: clamp(19px, 2.4vw, 27px); }
+      ul { display: grid; max-width: 880px; gap: 12px; padding-left: 24px; }
+      li::marker { color: var(--sage); }
+      .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 920px; }
+      .tile { border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; background: rgba(255,255,255,.82); }
+      .tile strong { display: block; margin-bottom: 7px; color: var(--ink); font-size: 18px; }
+      .tile p { margin: 0; font-size: 15px; }
+      .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 900px; }
+      .flow span { border: 1px solid var(--line); border-radius: 999px; padding: 10px 14px; background: #fff; color: #506253; font-size: 15px; }
+      .flow b { color: #a0afa0; }
+      .notes { margin-top: 20px; color: #94a096; font-size: 13px; }
+      .controls { position: absolute; right: 28px; bottom: 24px; left: 28px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .controls button { border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); padding: 10px 15px; font: inherit; cursor: pointer; }
+      .controls button:disabled { opacity: .4; cursor: default; }
+      .counter { color: var(--muted); font-size: 13px; }
+      .progress { position: absolute; top: 0; left: 0; height: 4px; background: var(--sage); transition: width .2s ease; }
+
+      @media (max-width: 640px) {
+        .deck, .slide { height: 100vh; min-height: 100vh; }
+        .columns { grid-template-columns: 1fr; }
+        .controls { right: 16px; bottom: 16px; left: 16px; }
+      }
+
+      @media print {
+        body { display: block; height: auto; overflow: visible; background: #fff; }
+        .deck { width: auto; height: auto; min-height: 0; overflow: visible; box-shadow: none; }
+        .slide, .slide.active { display: flex !important; height: 100vh; min-height: 100vh; overflow: visible; page-break-after: always; }
+        .controls, .progress { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="deck" aria-label="Northstar ATS technical presentation">
+      <div class="progress" id="progress"></div>
+      <section class="slide active" aria-label="Slide 1">
+        <span class="kicker">PROJECT 1 · TECHNICAL OVERVIEW</span>
+        <h1>Northstar ATS</h1>
+        <p class="lead">A role-aware recruitment workspace that connects the hiring journey from first application to onboarding.</p>
+        <p class="notes">Use the arrow keys or the controls to navigate. Print to export a slide-by-slide PDF.</p>
+      </section>
+      <section class="slide" aria-label="Slide 2">
+        <span class="kicker">THE PRODUCT</span>
+        <h2>One hiring journey, three workspaces</h2>
+        <div class="columns">
+          <div class="tile"><strong>Candidate</strong><p>Discover roles, apply, manage a profile and resume, view interviews, respond to offers, complete onboarding.</p></div>
+          <div class="tile"><strong>HR</strong><p>Publish jobs, review applications, progress candidates, schedule interviews, issue offers, manage onboarding.</p></div>
+          <div class="tile"><strong>Administrator</strong><p>Configure company settings, manage staff access, monitor analytics, review activity history.</p></div>
+          <div class="tile"><strong>Shared foundation</strong><p>Company-scoped records, server-validated transitions, audit history, and recipient-only notifications.</p></div>
+        </div>
+      </section>
+      <section class="slide" aria-label="Slide 3">
+        <span class="kicker">SYSTEM DESIGN</span>
+        <h2>Small layers, clear responsibilities</h2>
+        <div class="flow">
+          <span>React + Vite</span><b>→</b><span>Express routes</span><b>→</b><span>Auth + permissions</span><b>→</b><span>Services</span><b>→</b><span>Repositories</span><b>→</b><span>MySQL</span>
+        </div>
+        <ul>
+          <li>Private resume storage is served only through authenticated API routes.</li>
+          <li>Docker Compose provides a local Nginx, API, and MySQL demo topology.</li>
+          <li>Separate frontend/API hosting uses an explicit CORS origin allow-list.</li>
+        </ul>
+      </section>
+      <section class="slide" aria-label="Slide 4">
+        <span class="kicker">END-TO-END FLOW</span>
+        <h2>From application to insight</h2>
+        <div class="flow">
+          <span>Publish job</span><b>→</b><span>Apply</span><b>→</b><span>Screen</span><b>→</b><span>Interview</span><b>→</b><span>Offer</span><b>→</b><span>Accept</span><b>→</b><span>Onboard</span>
+        </div>
+        <p class="lead">Every step is stored, permission-checked, and reflected in role-specific views and company analytics.</p>
+      </section>
+      <section class="slide" aria-label="Slide 5">
+        <span class="kicker">SECURITY MODEL</span>
+        <h2>Authorization lives in the API</h2>
+        <ul>
+          <li>Public signup always creates a Candidate; privileged roles are controlled.</li>
+          <li>HR/Admin data queries are scoped to the signed-in company.</li>
+          <li>Candidates can access only their own applications, interviews, offers, resumes, and tasks.</li>
+          <li>Interview notes and panel feedback stay internal; activity history is Admin-only.</li>
+          <li>Resume files are private; external database connections can verify a CA certificate.</li>
+        </ul>
+      </section>
+      <section class="slide" aria-label="Slide 6">
+        <span class="kicker">ANALYTICS</span>
+        <h2>Operational signals with definitions</h2>
+        <div class="columns">
+          <div class="tile"><strong>Momentum</strong><p>Applications over daily, weekly, or monthly reporting windows.</p></div>
+          <div class="tile"><strong>Conversion</strong><p>Distinct application cohorts reaching each stage, compared with the prior stage.</p></div>
+          <div class="tile"><strong>Outcomes</strong><p>Offer status counts and acceptance rate with documented date semantics.</p></div>
+          <div class="tile"><strong>Filters</strong><p>Company-scoped job, job-status, and reporting-period selection.</p></div>
+        </div>
+      </section>
+      <section class="slide" aria-label="Slide 7">
+        <span class="kicker">QUALITY</span>
+        <h2>Automated checks pass; live release checks remain</h2>
+        <ul>
+          <li>Backend unit/API/authorization coverage across the core workflows.</li>
+          <li>Frontend component/integration tests and production Vite build.</li>
+          <li>Docker Compose configuration validation and MySQL TLS/CORS configuration tests.</li>
+          <li>Live provider deployment, browser screenshots, and the complete cross-role flow are still pending.</li>
+        </ul>
+      </section>
+      <section class="slide" aria-label="Slide 8">
+        <span class="kicker">NEXT STEPS</span>
+        <h2>Close the release loop</h2>
+        <div class="flow">
+          <span>Select hosting</span><b>→</b><span>Configure MySQL + secrets</span><b>→</b><span>Deploy</span><b>→</b><span>Verify all roles</span><b>→</b><span>Capture evidence</span>
+        </div>
+        <p class="lead">Use the deployment guide and QA checklist to record what is verified and what remains provider-dependent.</p>
+        <p class="notes">This deck describes the prototype; it does not claim that a public production deployment has been completed.</p>
+      </section>
+      <nav class="controls" aria-label="Presentation controls">
+        <button id="previous" type="button" aria-label="Previous slide">← Previous</button>
+        <span class="counter" id="counter" aria-live="polite">1 / 8</span>
+        <button id="next" type="button" aria-label="Next slide">Next →</button>
+      </nav>
+    </main>
+    <script>
+      const slides = [...document.querySelectorAll('.slide')];
+      const counter = document.getElementById('counter');
+      const progress = document.getElementById('progress');
+      const previous = document.getElementById('previous');
+      const next = document.getElementById('next');
+      let current = 0;
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, i) => {
+          slide.classList.toggle('active', i === current);
+          slide.setAttribute('aria-hidden', String(i !== current));
+        });
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+        previous.disabled = current === 0;
+        next.disabled = current === slides.length - 1;
+      }
+
+      previous.addEventListener('click', () => showSlide(current - 1));
+      next.addEventListener('click', () => showSlide(current + 1));
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowRight' || event.key === ' ') showSlide(current + 1);
+        if (event.key === 'ArrowLeft') showSlide(current - 1);
+      });
+      showSlide(0);
+    </script>
+  </body>
+</html>

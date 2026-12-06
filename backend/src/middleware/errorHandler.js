@@ -31,10 +31,10 @@ function errorHandler(err, req, res, next) {
 
   // Unknown error: log it, but never leak internals to the client.
   console.error('Unhandled API error:', {
-  name: err.name,
-  method: req.method,
-  path: req.path,
-});
+    name: err.name,
+    method: req.method,
+    path: req.path,
+  });
   return res.status(500).json({
     error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' },
   });

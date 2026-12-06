@@ -78,6 +78,28 @@
   color: #8c4d3e;
 }
 
+.notification-delivery {
+  display: grid;
+  justify-items: end;
+  gap: 7px;
+}
+
+.notification-mode {
+  max-width: 180px;
+  color: #7a857b;
+  font-size: 10px;
+  line-height: 1.4;
+  text-align: right;
+}
+
+.notification-mode.mock {
+  border: 1px solid #e8dfc7;
+  border-radius: 8px;
+  background: #faf7ed;
+  color: #76643b;
+  padding: 5px 7px;
+}
+
 .notification-empty {
   padding: 26px;
 }
@@ -118,8 +140,17 @@
   }
 
   .notification-status {
-    grid-column: 2;
+    grid-column: auto;
     justify-self: start;
+  }
+
+  .notification-delivery {
+    grid-column: 2;
+    justify-items: start;
+  }
+
+  .notification-mode {
+    text-align: left;
   }
 
   .activity-event-heading {

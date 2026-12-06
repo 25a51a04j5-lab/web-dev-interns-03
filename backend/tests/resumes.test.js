@@ -66,6 +66,12 @@ describe('protected resumes', () => {
       .set('Authorization', `Bearer ${candidate.token}`)
       .attach('resume', Buffer.from('not a pdf'), 'resume.txt');
     expect(invalid.status).toBe(400);
+
+    const invalidSignature = await request(app)
+      .post('/api/candidates/me/resume')
+      .set('Authorization', `Bearer ${candidate.token}`)
+      .attach('resume', Buffer.from('not a pdf'), 'resume.pdf');
+    expect(invalidSignature.status).toBe(400);
   });
 
   test('HR can download an application resume, but candidates cannot download another application resume', async () => {
@@ -114,5 +120,16 @@ describe('protected resumes', () => {
       .set('Authorization', `Bearer ${hr.token}`);
     expect(allowed.status).toBe(200);
     expect(allowed.headers['content-type']).toMatch(/application\/pdf/);
+
+    const otherCompanyHr = await tokenFor(
+      'Other Company HR',
+      'other-company-hr@example.com',
+      'HR',
+      companyId + 1,
+    );
+    const crossCompany = await request(app)
+      .get(`/api/applications/${application.id}/resume`)
+      .set('Authorization', `Bearer ${otherCompanyHr.token}`);
+    expect(crossCompany.status).toBe(404);
   });
 });

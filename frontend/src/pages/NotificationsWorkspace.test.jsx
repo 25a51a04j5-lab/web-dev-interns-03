@@ -18,7 +18,11 @@ describe('Notifications workspace', () => {
       data: [{
         id: 8,
         event_type: 'INTERVIEW_SCHEDULED',
-        payload: JSON.stringify({ subject: 'Interview scheduled', message: 'Your interview is confirmed.' }),
+        payload: JSON.stringify({
+          subject: 'Interview scheduled',
+          message: 'Your interview is confirmed.',
+          deliveryMode: 'mock',
+        }),
         delivery_status: 'sent',
         created_at: '2035-01-01T10:00:00Z',
       }],
@@ -28,7 +32,26 @@ describe('Notifications workspace', () => {
 
     expect(await screen.findByText('Your interview is confirmed.')).toBeInTheDocument();
     expect(screen.getByText('INTERVIEW SCHEDULED')).toBeInTheDocument();
+    expect(screen.getByText('Simulated · no email sent')).toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith('/notifications/mine');
+  });
+
+  it('identifies notifications when email delivery is enabled', async () => {
+    api.get.mockResolvedValue({
+      count: 1,
+      data: [{
+        id: 9,
+        event_type: 'OFFER_ISSUED',
+        payload: JSON.stringify({ subject: 'Offer issued', message: 'An offer is ready.', deliveryMode: 'smtp' }),
+        delivery_status: 'sent',
+        created_at: '2035-01-02T10:00:00Z',
+      }],
+    });
+
+    render(<NotificationsWorkspace />);
+
+    expect(await screen.findByText('Email delivery enabled')).toBeInTheDocument();
+    expect(screen.queryByText('Simulated · no email sent')).not.toBeInTheDocument();
   });
 
   it('shows errors for malformed notification data', async () => {

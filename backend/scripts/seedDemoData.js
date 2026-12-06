@@ -10,6 +10,9 @@ const notifications = require('../src/repositories/notificationRepository');
 
 const COMPANY_ID = 1;
 const PASSWORD = process.env.DEMO_SEED_PASSWORD;
+if (process.env.NODE_ENV === 'production') {
+  throw new Error('Demo seed data must never be applied in production.');
+}
 if (!PASSWORD) throw new Error('Set DEMO_SEED_PASSWORD before running the seed script.');
 
 async function getOrCreateUser(name, email, role, companyId) {
@@ -124,8 +127,7 @@ async function main() {
     applicationIds: [application1.id, application2.id],
     interviewId: interview.id,
     offerId: offer.id,
-    offerStatus: offer.status,
-    demoLoginPassword: PASSWORD
+    offerStatus: offer.status
   });
 }
 
