@@ -1,17 +1,21 @@
-const service = require('../services/analyticsService');
+const analyticsService = require('../services/analyticsService');
 
-async function overview(req, res, next) {
-  try {
-    const analytics = await service.getOverview(
-      req.user,
-      req.query.range,
-      new Date(),
-      req.query
-    );
-    res.json({ analytics });
-  } catch (error) {
-    next(error);
-  }
-}
+const wrap = (fn) => (req, res, next) =>
+  Promise.resolve(fn(req, res, next)).catch(next);
 
-module.exports = { overview };
+const getDashboard = wrap(async (req, res) => {
+  const dashboard = await analyticsService.getDashboard(req.query, req.user);
+  res.json({ dashboard });
+});
+
+const overview = wrap(async (req, res, next) => {
+  const analytics = await analyticsService.getOverview(
+    req.user,
+    req.query.range,
+    new Date(),
+    req.query
+  );
+  res.json({ analytics });
+});
+
+module.exports = { getDashboard, overview };

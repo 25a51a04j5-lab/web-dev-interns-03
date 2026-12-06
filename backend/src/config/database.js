@@ -20,6 +20,7 @@ function getPool() {
       database: env.databaseName,
       user: env.databaseUser,
       password: env.databasePassword,
+      ssl: env.databaseEnableSsl ? { minVersion: 'TLSv1.2' } : undefined,
       waitForConnections: true,
       connectionLimit: 10,
     };

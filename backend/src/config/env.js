@@ -16,8 +16,9 @@ module.exports = {
   databaseName: process.env.DATABASE_NAME || '',
   databaseUser: process.env.DATABASE_USER || '',
   databasePassword: process.env.DATABASE_PASSWORD || '',
+  databaseEnableSsl: process.env.DATABASE_ENABLE_SSL === 'true',
   databaseSslCa: process.env.DATABASE_SSL_CA || '',
-  jwtSecret: process.env.JWT_SECRET || 'dev-only-insecure-secret',
+  jwtSecret: jwtSecret || 'dev-only-insecure-secret',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1h',
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS) || 10,
 };

@@ -1,6 +1,6 @@
-const express = require('express');
-const cors = require('./middleware/cors');
+﻿const express = require('express');
 const helmet = require('helmet');
+const cors = require('./middleware/cors');
 const authRoutes = require('./routes/authRoutes');
 const protectedRoutes = require('./routes/protectedRoutes');
 const jobRoutes = require('./routes/jobRoutes');
@@ -18,6 +18,7 @@ const notificationRoutes = require('./routes/notificationRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
+
 app.use(helmet());
 app.use(cors);
 app.use(express.json({ limit: '100kb' }));

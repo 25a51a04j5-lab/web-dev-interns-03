@@ -1,105 +1,88 @@
-# Qveto ATS Permission Matrix
+﻿# Qveto ATS Permission Matrix
 
-| Feature | ADMIN | HR | CANDIDATE |
-|---|---|---|---|
-| Create staff users | Allow | Deny | Deny |
-| List users | Allow | Deny | Deny |
-| Configure companies | Allow | Deny | Deny |
-| Manage jobs | Allow | Allow | Deny |
-| View unpublished jobs | Allow | Allow | Deny |
-| Submit applications | Deny | Deny | Allow |
-| View all applications | Allow | Allow | Deny |
-| View own applications | Deny | Deny | Allow |
-| Change application stage | Allow | Allow | Deny |
-| Upload own resume | Deny | Deny | Allow |
-| Download own resume | Deny | Deny | Allow |
-| Download application resume | Allow | Company-scoped | Deny |
-| Manage interviews | Allow | Allow | Deny |
-| View own interviews | Deny | Deny | Allow |
-| Provide interview feedback | Allow | Allow | Deny |
-| Issue offers | Allow | Allow | Deny |
-| View own offers | Deny | Deny | Allow |
-| Respond to own offers | Deny | Deny | Allow |
-| View analytics | Allow | Company-scoped | Deny |
-| View system activity log | Allow | Deny | Deny |
+Legend:
+- Allowed: Access permitted
+- Denied: Access prohibited
+- Own records only: Access limited to the authenticated user's records
+- Public: Available without authentication
 
-## Enforcement
-- Unauthenticated requests should receive HTTP 401.
-- Authenticated users without permission should receive HTTP 403.
-- HR access to company-owned records must be restricted to the assigned company.
-- Candidate access to private records must be restricted to their own records.
-- Route permissions and service-level ownership checks work together.
+## 1. Authentication and Accounts
 
-## 1. Authentication and Account
-
-| Action | Admin | HR | Candidate | Notes |
+| Action | ADMIN | HR | CANDIDATE | Notes |
 |---|---|---|---|---|
-| Register an account | 🔓 | 🔓 | 🔓 | Public registration always creates a **Candidate** |
-| Log in | 🔓 | 🔓 | 🔓 | |
-| View own profile (`/me`) | ✅ | ✅ | ✅ | |
-| Create HR / Admin accounts | ✅ | ❌ | ❌ | Staff accounts are never self-registered |
-| List company staff | ✅ | ❌ | ❌ | Limited to the administrator's company |
-| Change a user's role / deactivate | ✅ | ❌ | ❌ | |
+| Register account | Public | Public | Public | Public registration always creates Candidate accounts |
+| Log in | Allowed | Allowed | Allowed | |
+| View own profile | Allowed | Allowed | Allowed | |
+| Create HR/Admin accounts | Allowed | Denied | Denied | Staff accounts cannot self-register |
+| List staff users | Allowed | Denied | Denied | Company-scoped |
+| Change role/deactivate user | Allowed | Denied | Denied | |
 
 ## 2. Company and Jobs
 
-| Action | Admin | HR | Candidate | Notes |
+| Action | ADMIN | HR | CANDIDATE | Notes |
 |---|---|---|---|---|
-| Configure company settings | ✅ | ❌ | ❌ | |
-| View published jobs | 🔓 | 🔓 | 🔓 | |
-| View draft / closed / archived jobs | ✅ | ✅ | ❌ | |
-| Create / edit job | ✅ | ✅ | ❌ | |
-| Publish / close / archive job | ✅ | ✅ | ❌ | |
+| Configure company settings | Allowed | Denied | Denied | |
+| View published jobs | Public | Public | Public | |
+| View unpublished jobs | Allowed | Allowed | Denied | |
+| Create/edit jobs | Allowed | Allowed | Denied | |
+| Publish/close/archive jobs | Allowed | Allowed | Denied | |
 
-## 3. Applications and Pipeline
+## 3. Applications and Candidate Pipeline
 
-| Action | Admin | HR | Candidate | Notes |
+| Action | ADMIN | HR | CANDIDATE | Notes |
 |---|---|---|---|---|
-| Submit application | ❌ | ❌ | ✅ | |
-| View own applications and status | ❌ | ❌ | 👤 | Never sees other candidates |
-| View all applications / search candidates | ✅ | ✅ | ❌ | |
-| Move candidate between stages | ✅ | ✅ | ❌ | Applied → Screening → Interview → Selected → Offered |
-| View stage-change history (audit trail) | ✅ | ✅ | ❌ | |
+| Submit application | Denied | Denied | Allowed | |
+| View own applications and status | Denied | Denied | Own records only | Candidates cannot see other candidates |
+| View all applications | Allowed | Allowed | Denied | HR company-scoped |
+| Search candidates | Allowed | Allowed | Denied | HR company-scoped |
+| Change application stage | Allowed | Allowed | Denied | Applied → Screening → Interview → Selected → Offered |
+| View application history | Allowed | Allowed | Denied | HR company-scoped |
 
 ## 4. Resumes
 
-| Action | Admin | HR | Candidate | Notes |
+| Action | ADMIN | HR | CANDIDATE | Notes |
 |---|---|---|---|---|
-| Upload resume | ❌ | ❌ | 👤 | Type and size validated |
-| Download own resume | ❌ | ❌ | 👤 | |
-| Download any resume | ✅ | ✅ | ❌ | Access should be logged |
+| Upload own resume | Denied | Denied | Own records only | File type and size validated |
+| Download own resume | Denied | Denied | Own records only | |
+| Download application resume | Allowed | Allowed | Denied | HR company-scoped; access should be logged |
 
 ## 5. Interviews
 
-| Action | Admin | HR | Candidate | Notes |
+| Action | ADMIN | HR | CANDIDATE | Notes |
 |---|---|---|---|---|
-| Schedule / reschedule / cancel interview | ✅ | ✅ | ❌ | |
-| View all interviews | ✅ | ✅ | ❌ | |
-| View own interviews | ❌ | ❌ | 👤 | |
-| Submit interview feedback | ✅ | ✅ | ❌ | |
+| Schedule/reschedule/cancel interviews | Allowed | Allowed | Denied | |
+| View all interviews | Allowed | Allowed | Denied | HR company-scoped |
+| View own interviews | Denied | Denied | Own records only | |
+| Submit interview feedback | Allowed | Allowed | Denied | |
 
 ## 6. Offers and Onboarding
 
-| Action | Admin | HR | Candidate | Notes |
+| Action | ADMIN | HR | CANDIDATE | Notes |
 |---|---|---|---|---|
-| Generate / issue offer letter | ✅ | ✅ | ❌ | From approved template only |
-| View own offer | ❌ | ❌ | 👤 | |
-| Accept / decline own offer | ❌ | ❌ | 👤 | |
-| Manage onboarding checklist | ✅ | ✅ | ❌ | |
+| Generate/issue offers | Allowed | Allowed | Denied | |
+| View own offers | Denied | Denied | Own records only | |
+| Accept/decline own offers | Denied | Denied | Own records only | |
+| Manage onboarding checklists | Allowed | Allowed | Denied | HR company-scoped |
 
-## 7. Analytics and System
+## 7. Notifications, Analytics and Activity
 
-| Action | Admin | HR | Candidate | Notes |
+| Action | ADMIN | HR | CANDIDATE | Notes |
 |---|---|---|---|---|
-| View hiring analytics | ✅ | ✅ | ❌ | |
-| View system activity log | ✅ | ❌ | ❌ | Admin-only endpoint and workspace |
-| View own workflow notifications | ✅ | ✅ | 👤 | Recipient is always taken from the authenticated account |
+| View own notifications | Own records only | Own records only | Own records only | Recipient determined by authenticated account |
+| View hiring analytics | Allowed | Allowed | Denied | HR company-scoped |
+| View system activity log | Allowed | Denied | Denied | Admin-only |
 
 ## Enforcement Rules
 
-1. Every protected route runs `authenticate` first (no valid token → **401**).
-2. Then `requireRole(...)` or `requirePermission(action)` runs (wrong role → **403**).
-3. "Own records only" (👤) is checked in the service/data layer by comparing the record owner to `req.user.id`. Role alone is not enough.
-4. Role comes from the signed token and is re-checked against the user record, so a deactivated or demoted user loses access immediately.
-5. A client can never choose its own role at registration.
-Note: This matrix documents intended access rules. Company-level isolation should also be verified against a real MySQL integration test environment.
+1. Protected routes must authenticate users first. Missing or invalid authentication returns HTTP 401.
+2. Authenticated users without the required permission receive HTTP 403.
+3. HR access to company-owned records must be restricted to the assigned company.
+4. Candidate access to private records must be restricted to records belonging to the authenticated candidate.
+5. Route-level permissions and service/data-layer ownership checks must work together.
+6. User roles must be re-checked against the current user record so deactivated or demoted users lose access.
+7. Public registration must never allow users to choose an Admin or HR role.
+8. Sensitive file access and administrative actions should be logged where supported.
+
+## Verification Notes
+
+This matrix documents intended access rules. Automated tests cover important authorization paths, but company-level isolation should also be verified against a real MySQL integration test environment.
