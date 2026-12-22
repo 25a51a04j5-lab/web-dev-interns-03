@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { api, clearToken, getToken, setToken } from './api/client';
 import AnalyticsDashboard from './pages/AnalyticsDashboard';
 import CandidateDashboard from './pages/CandidateDashboard';
@@ -12,28 +12,26 @@ import InterviewWorkspace from './pages/InterviewWorkspace';
 import OnboardingWorkspace from './pages/OnboardingWorkspace';
 import AdminWorkspace from './pages/AdminWorkspace';
 import NotificationsWorkspace from './pages/NotificationsWorkspace';
-import ActivityWorkspace from './pages/ActivityWorkspace';
 import PublicJobs from './pages/PublicJobs';
 import AuthPage from './components/AuthPage';
 import './App.css';
 
 const navigation = [
-  { label: 'Overview', icon: '◈', roles: ['ADMIN', 'HR', 'CANDIDATE'] },
-  { label: 'Jobs', icon: '▤', roles: ['ADMIN', 'HR'] },
-  { label: 'Applications', icon: '▣', roles: ['ADMIN', 'HR'] },
-  { label: 'Candidates', icon: '♙', roles: ['ADMIN', 'HR'] },
-  { label: 'Offers', icon: '✓', roles: ['ADMIN', 'HR'] },
-  { label: 'Onboarding', icon: '▣', roles: ['ADMIN', 'HR'] },
-  { label: 'My Onboarding', icon: '▣', roles: ['CANDIDATE'] },
-  { label: 'Interviews', icon: '◷', roles: ['ADMIN', 'HR', 'CANDIDATE'] },
-  { label: 'My Offer', icon: '✓', roles: ['CANDIDATE'] },
-  { label: 'Analytics', icon: '▥', roles: ['ADMIN', 'HR'] },
-  { label: 'Administration', icon: '⚙', roles: ['ADMIN'] },
-  { label: 'Notifications', icon: '◉', roles: ['ADMIN', 'HR', 'CANDIDATE'] },
-  { label: 'Activity History', icon: '◷', roles: ['ADMIN'] },
-  { label: 'Public Jobs', icon: '⌕', roles: ['ADMIN', 'HR', 'CANDIDATE'] },
-  { label: 'Candidate Portal', icon: '◉', roles: ['CANDIDATE'] },
-  { label: 'Candidate Dashboard', icon: '▦', roles: ['CANDIDATE'] },
+  { label: 'Overview', icon: 'â—ˆ', roles: ['ADMIN', 'HR', 'CANDIDATE'] },
+  { label: 'Jobs', icon: 'â–¤', roles: ['ADMIN', 'HR'] },
+  { label: 'Applications', icon: 'â–£', roles: ['ADMIN', 'HR'] },
+  { label: 'Candidates', icon: 'â™™', roles: ['ADMIN', 'HR'] },
+  { label: 'Offers', icon: 'âœ“', roles: ['ADMIN', 'HR'] },
+  { label: 'Onboarding', icon: 'â–£', roles: ['ADMIN', 'HR'] },
+  { label: 'My Onboarding', icon: 'â–£', roles: ['CANDIDATE'] },
+  { label: 'Interviews', icon: 'â—·', roles: ['ADMIN', 'HR', 'CANDIDATE'] },
+  { label: 'My Offer', icon: 'âœ“', roles: ['CANDIDATE'] },
+  { label: 'Analytics', icon: 'â–¥', roles: ['ADMIN', 'HR'] },
+  { label: 'Administration', icon: 'âš™', roles: ['ADMIN'] },
+  { label: 'Notifications', icon: 'â—‰', roles: ['ADMIN', 'HR', 'CANDIDATE'] },
+  { label: 'Public Jobs', icon: 'âŒ•', roles: ['ADMIN', 'HR', 'CANDIDATE'] },
+  { label: 'Candidate Portal', icon: 'â—‰', roles: ['CANDIDATE'] },
+  { label: 'Candidate Dashboard', icon: 'â–¦', roles: ['CANDIDATE'] },
 ];
 
 const roleLabels = {
@@ -96,7 +94,7 @@ function Overview({ user, onNavigate }) {
             <h3>{action.title}</h3>
             <p>{action.detail}</p>
             <button type="button" onClick={() => onNavigate(action.page)}>
-              {action.label}<span aria-hidden="true"> →</span>
+              {action.label}<span aria-hidden="true"> â†’</span>
             </button>
           </article>
         ))}
@@ -116,7 +114,6 @@ function PageContent({ page, user, onNavigate }) {
   if (page === 'Interviews') return <InterviewWorkspace user={user} />;
   if (page === 'Administration') return <AdminWorkspace />;
   if (page === 'Notifications') return <NotificationsWorkspace />;
-  if (page === 'Activity History') return <ActivityWorkspace />;
   if (page === 'My Offer') return <CandidateOffers />;
   if (page === 'Public Jobs') return <PublicJobs />;
   if (page === 'Candidate Portal') return <CandidatePortal />;
@@ -197,7 +194,7 @@ function App() {
     return (
       <main className="session-loading" role="status">
         <span className="brand-mark">Q</span>
-        <p>Preparing your workspace…</p>
+        <p>Preparing your workspaceâ€¦</p>
       </main>
     );
   }
@@ -260,3 +257,4 @@ function App() {
 }
 
 export default App;
+
