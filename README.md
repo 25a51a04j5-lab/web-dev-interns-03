@@ -199,3 +199,6 @@ Latest validation results and remaining checks are recorded in [the final report
   backups, monitoring, and operational hardening are outside the current scope.
 - SMTP is optional and external email delivery has not been verified.
 - Seed users and fixed demo credentials are for local demonstration only.
+
+## Deployed Link
+https://qveto-frontend.onrender.com/
